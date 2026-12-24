@@ -11,7 +11,7 @@ import SwiftUI
 struct SamrahApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RoleCallView()
         }
     }
 }
