@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="402px" height="327px" viewBox="0 0 402 327" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>g187</title>
+    <defs>
+        <polygon id="path-1" points="51.3 0 256.5 0 256.5 251.1 0 251.1 0 124.2 25.65 124.2 25.65 72.9 51.3 72.9"></polygon>
+    </defs>
+    <g id="Hi-fi" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="g187" transform="translate(0, -124)">
+            <g id="Night-3-Home" transform="translate(0, 1)">
+                <polygon id="path149" fill="#FFC425" fill-rule="nonzero" points="79 156 71 156 71 161 66 161 66 176 71 176 71 181 86 181 86 176 91 176 91 170 86 170 86 174 76 174 76 170 72 170 72 161 79 161"></polygon>
+                <rect id="rect149" fill="#C4C4E1" fill-rule="nonzero" x="46" y="244" width="4" height="4"></rect>
+                <rect id="rect150" fill="#C4C4E1" fill-rule="nonzero" x="302" y="148" width="4" height="4"></rect>
+                <rect id="rect151" fill="#C4C4E1" fill-rule="nonzero" x="342" y="218" width="4" height="4"></rect>
+                <rect id="rect152" fill="#C4C4E1" fill-rule="nonzero" x="276" y="284" width="4" height="4"></rect>
+                <rect id="rect153" fill="#C4C4E1" fill-rule="nonzero" x="109" y="265" width="4" height="4"></rect>
+                <rect id="rect154" fill="#C4C4E1" fill-rule="nonzero" x="128" y="123" width="4" height="4"></rect>
+                <rect id="rect155" fill="#C4C4E1" fill-rule="nonzero" x="361" y="318" width="4" height="4"></rect>
+                <polygon id="path155" fill="#31305A" fill-rule="nonzero" points="0 402 20 402 20 348 28 348 28 341 36 341 36 348 46 348 46 341 54 341 54 348 63 348 63 387 75 387 75 319 82 319 82 312 90 312 90 319 99 319 99 312 107 312 107 319 116 319 116 370 135 370 135 346 155 346 155 431 249 431 249 363 272 363 272 337 279 337 279 330 287 330 287 337 297 337 297 330 305 330 305 337 313 337 313 384 324 384 324 312 331 312 331 304 340 304 340 312 350 312 350 304 359 304 359 312 367 312 367 400 402 400 402 450 0 450"></polygon>
+                <rect id="rect156" fill="#191834" fill-rule="nonzero" x="32" y="360" width="6" height="10"></rect>
+                <rect id="rect157" fill="#191834" fill-rule="nonzero" x="48" y="360" width="6" height="10"></rect>
+                <rect id="rect158" fill="#191834" fill-rule="nonzero" x="83" y="335" width="6" height="10"></rect>
+                <rect id="rect159" fill="#191834" fill-rule="nonzero" x="98" y="335" width="6" height="10"></rect>
+                <rect id="rect160" fill="#191834" fill-rule="nonzero" x="279" y="353" width="6" height="10"></rect>
+                <rect id="rect161" fill="#191834" fill-rule="nonzero" x="296" y="353" width="6" height="10"></rect>
+                <rect id="rect162" fill="#191834" fill-rule="nonzero" x="332" y="330" width="6" height="10"></rect>
+                <rect id="rect163" fill="#191834" fill-rule="nonzero" x="350" y="330" width="6" height="10"></rect>
+                <g id="g163" transform="translate(78.15, 184.3)">
+                    <mask id="mask-2" fill="white">
+                        <use xlink:href="#path-1"></use>
+                    </mask>
+                    <g id="path163"></g>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>
