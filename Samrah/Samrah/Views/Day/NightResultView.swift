@@ -24,7 +24,11 @@ struct NightResultView: View {
     }
 
     private var subtitle: String {
-        victimName == nil ? "الحارة كلها بخير" : "دوره يبقى سر لين تنتهي اللعبة"
+        victimName == nil ? "حارس الحارة حمى اللاعب المستهدف" : "دوره يبقى سر لين تنتهي اللعبة"
+    }
+
+    private var soundName: String {
+        victimName == nil ? "no_one" : "night_result"
     }
 
     var body: some View {
@@ -63,6 +67,7 @@ struct NightResultView: View {
                 Spacer().frame(height: 120)
                 Text(subtitle)
                     .foregroundStyle(.white.opacity(0.8))
+                    .multilineTextAlignment(.center)
                 Spacer()
                 GameButton(title: "متابعة") {
                     narrator.stop()
@@ -81,11 +86,15 @@ struct NightResultView: View {
         }
         .background(background.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
-        .onAppear { narrator.play("night_result", fallback: "\(title). \(subtitle)") }
+        .onAppear { narrator.play(soundName, fallback: "\(title). \(subtitle)") }
         .onDisappear { narrator.stop() }
     }
 }
 
-#Preview {
+#Preview("أحد طلع") {
     NightResultView(victimName: "فهد")
+}
+
+#Preview("ما أحد طلع") {
+    NightResultView(victimName: nil)
 }
