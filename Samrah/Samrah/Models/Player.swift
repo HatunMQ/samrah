@@ -2,6 +2,21 @@
 //  Player.swift
 //  Samrah
 //
-//  Created by Lamya Alzahrani on 14/07/1448 AH.
+//  كل شي هنا Codable عشان لمياء تقدر ترسله بالشبكة بين الجوالات.
 //
 
+import Foundation
+
+/// لاعب في الجلسة
+struct Player: Identifiable, Codable, Equatable, Hashable {
+    let id: String
+    let name: String
+}
+
+/// أدوار اللعبة (نفس الأسماء عند لمياء)
+enum Role: String, Codable, CaseIterable {
+    case gang      // عصابة الحارة
+    case guardian  // حارس الحارة
+    case tracker   // قصّاص الأثر
+    case citizen   // أهل الحارة
+}

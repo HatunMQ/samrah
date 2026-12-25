@@ -2,7 +2,9 @@
 //  ContentView.swift
 //  Samrah
 //
-//  Created by Lamya Alzahrani on 14/07/1448 AH.
+//  بداية التطبيق (يربطها الفريق: السبلاش ← هلا والله ← وش نناديك؟ ← الرئيسية ← الجلسة).
+//  شاشات اللعبة تنفتح بعد "ابدأ اللعبة" في "اكتملت اللمّة":
+//      GameFlowView(session: networkSession)
 //
 
 import SwiftUI

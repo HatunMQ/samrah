@@ -1,0 +1,22 @@
+//
+//  GamePhase.swift
+//  Samrah
+//
+//  كل شاشة في اللعبة لها مرحلة هنا، و GameFlowView يعرض الشاشة حسب المرحلة.
+//  الأسماء نفسها عند لمياء.
+//
+
+import Foundation
+
+enum GamePhase: String, Codable {
+    case storyIntro                 // سرد القصة: يا أهل الحارة
+    case rolePrivateMessage         // عندك رسالة خاصة (قبل سماع الدور)
+    case roleReveal                 // كشف الدور
+    case nightStart                 // حلّ الليل
+    case gangWake                   // جاء دور العصابة
+    case gangPrivateMessage         // عندك رسالة خاصة (للعصابة)
+    case gangChoose                 // مين تختارون؟
+    case gangWaiting                // بانتظار الاتفاق
+    case gangAgreed                 // اتفقتوا (وقت نوم العصابة)
+    case gangTimeUp                 // انتهى الوقت (وقت نوم العصابة)
+}
