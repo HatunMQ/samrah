@@ -5,11 +5,11 @@ import UIKit
 struct LobbyView: View {
     let onLeave: () -> Void
     let onStartGame: () -> Void
-
+    
     @State private var viewModel: LobbyViewModel
     @State private var showCopiedAlert = false
     @Environment(\.dynamicTypeSize) private var typeSize
-
+    
     init(network: SessionNetwork,
          isHost: Bool,
          onLeave: @escaping () -> Void,
@@ -22,7 +22,7 @@ struct LobbyView: View {
         if viewModel.hasEnded {
             SamrahDialog(title: "انتهت الجلسة",
                          message: "المضيف طلع أو انقطع الاتصال") {
-                Button("رجوع", action: viewModel.startGame)
+                Button("رجوع", action: leave)
                     .buttonStyle(.gold)
             }
         } else {
@@ -40,17 +40,17 @@ struct LobbyView: View {
                         Text(viewModel.title)
                             .font(.samrahTitle)
                             .accessibilityAddTraits(.isHeader)
-
+                        
                         if let message = viewModel.message {
                             Text(message)
                                 .font(.samrahBody)
                                 .foregroundStyle(Color.samrahSecondaryText)
                         }
-
+                        
                         if viewModel.isHost {
                             codeSection
                         }
-
+                        
                         PlayersGrid(players: viewModel.players)
                     }
                     .multilineTextAlignment(.center)
@@ -58,7 +58,7 @@ struct LobbyView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
-
+                
                 if viewModel.isHost {
                     hostButtons
                 }
@@ -91,7 +91,7 @@ struct LobbyView: View {
             }
         }
     }
-
+    
     private var header: some View {
         ZStack(alignment: .topTrailing) {
             // Hidden with very large text to leave room for the button
@@ -99,19 +99,19 @@ struct LobbyView: View {
                 Image(decorative: "header_people")
                     .resizable()
                     .scaledToFit()
-                    // The image has empty space around the artwork
+                // The image has empty space around the artwork
                     .frame(height: 133)
                     .frame(maxWidth: .infinity)
                     .padding(.top, 26)
             }
-
+            
             LeaveButton(action: leave)
                 .padding(.vertical, 27)
                 .padding(.trailing, 26)
         }
         .frame(maxWidth: .infinity, alignment: .trailing)
     }
-
+    
     private var codeSection: some View {
         VStack(spacing: 4) {
             Text("كود الجلسة")
@@ -124,25 +124,25 @@ struct LobbyView: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("كود الجلسة: " + viewModel.code.map { String($0) }.joined(separator: " "))
     }
-
+    
     @ViewBuilder
     private var hostButtons: some View {
         if viewModel.canStart {
-            Button("ابدأ اللعبة", action: onStartGame)
+            Button("ابدأ اللعبة", action: viewModel.startGame)
                 .buttonStyle(.gold)
-
+            
             Button("انسخ الكود", action: copyCode)
                 .buttonStyle(.purple)
         } else {
             Button("انسخ الكود", action: copyCode)
                 .buttonStyle(.gold)
-
+            
             ShareLink("مشاركة الكود", item: viewModel.shareText)
                 .labelStyle(.titleOnly)
                 .buttonStyle(.purple)
         }
     }
-
+    
     private func copyCode() {
         UIPasteboard.general.string = viewModel.code
         showCopiedAlert = true
