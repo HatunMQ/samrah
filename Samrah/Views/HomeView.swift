@@ -7,9 +7,9 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize)
     private var typeSize
 
-    // MARK: - Future Navigation
+    @State private var showHowToPlay = false
 
-    var onHowToPlay: (() -> Void)? = nil
+    // MARK: - Future Game Navigation
 
     var onStartGame: (() -> Void)? = nil
 
@@ -31,6 +31,7 @@ struct HomeView: View {
                             .frame(width: 42, height: 42)
                             .clipShape(Circle())
                             .overlay {
+
                                 Circle()
                                     .stroke(
                                         Color.gold,
@@ -38,11 +39,9 @@ struct HomeView: View {
                                     )
                             }
 
-                        Text(
-                            "هلا، \(model.player.name)"
-                        )
-                        .font(.headline)
-                        .lineLimit(2)
+                        Text("هلا، \(model.player.name)")
+                            .font(.headline)
+                            .lineLimit(2)
                     }
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
@@ -55,7 +54,7 @@ struct HomeView: View {
 
                     Spacer()
 
-                    // Settings Button
+                    // Settings
 
                     Button {
 
@@ -76,7 +75,7 @@ struct HomeView: View {
                 }
                 .padding(.horizontal, 22)
 
-                // MARK: - Omar Character
+                // MARK: - Character
 
                 Pixel("Omar")
                     .frame(
@@ -95,8 +94,12 @@ struct HomeView: View {
                 // MARK: - Game Card
 
                 let layout = typeSize.isAccessibilitySize
-                    ? AnyLayout(VStackLayout(spacing: 16))
-                    : AnyLayout(HStackLayout(spacing: 12))
+                    ? AnyLayout(
+                        VStackLayout(spacing: 16)
+                    )
+                    : AnyLayout(
+                        HStackLayout(spacing: 12)
+                    )
 
                 layout {
 
@@ -110,9 +113,11 @@ struct HomeView: View {
                             .font(.title3.bold())
                             .accessibilityAddTraits(.isHeader)
 
+                        // How To Play
+
                         Button {
 
-                            onHowToPlay?()
+                            showHowToPlay = true
 
                         } label: {
 
@@ -124,9 +129,11 @@ struct HomeView: View {
                                 compact: true
                             )
                         )
-                        .disabled(onHowToPlay == nil)
                         .accessibilityLabel(
                             "كيف نلعب أهل الحارة؟"
+                        )
+                        .accessibilityHint(
+                            "فتح تعليمات اللعبة والأدوار وخصوصية الصوت"
                         )
                     }
                     .padding(.vertical, 18)
@@ -155,6 +162,15 @@ struct HomeView: View {
 
                 Spacer(minLength: 0)
             }
+        }
+
+        // MARK: - How To Play Navigation
+
+        .fullScreenCover(
+            isPresented: $showHowToPlay
+        ) {
+
+            HowToPlayView()
         }
     }
 }

@@ -10,6 +10,13 @@
 		9190E78030DFB6E20000E1E1 /* SamrahActionStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E77F30DFB6DB0000E1E1 /* SamrahActionStyle.swift */; };
 		9190E78230DFB85F0000E1E1 /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E78130DFB85C0000E1E1 /* SettingsViewModel.swift */; };
 		9190E78430DFB87F0000E1E1 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E78330DFB87D0000E1E1 /* SettingsView.swift */; };
+		9190E7BB30DFE3340000E1E1 /* HowToPlayStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E7BA30DFE3310000E1E1 /* HowToPlayStep.swift */; };
+		9190E7BD30DFE34A0000E1E1 /* HowToPlayViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E7BC30DFE3460000E1E1 /* HowToPlayViewModel.swift */; };
+		9190E7BF30DFE3570000E1E1 /* HowToPlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E7BE30DFE3550000E1E1 /* HowToPlayView.swift */; };
+		9190E7C130DFE3690000E1E1 /* HowToPlayArtwork.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E7C030DFE3670000E1E1 /* HowToPlayArtwork.swift */; };
+		9190E7C530DFE9290000E1E1 /* HapticService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E7C430DFE9240000E1E1 /* HapticService.swift */; };
+		9190E7C730DFE9540000E1E1 /* ProximityService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E7C630DFE9520000E1E1 /* ProximityService.swift */; };
+		9190E7C930DFE9830000E1E1 /* AudioService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E7C830DFE9700000E1E1 /* AudioService.swift */; };
 		AAAAAAAAAAAAAAAAAAAAAA11 /* SamrahApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA10 /* SamrahApp.swift */; };
 		AAAAAAAAAAAAAAAAAAAAAA13 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA12 /* ProfileStore.swift */; };
 		AAAAAAAAAAAAAAAAAAAAAA16 /* SamrahViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA15 /* SamrahViewModel.swift */; };
@@ -30,6 +37,13 @@
 		9190E77F30DFB6DB0000E1E1 /* SamrahActionStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamrahActionStyle.swift; sourceTree = "<group>"; };
 		9190E78130DFB85C0000E1E1 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
 		9190E78330DFB87D0000E1E1 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		9190E7BA30DFE3310000E1E1 /* HowToPlayStep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HowToPlayStep.swift; sourceTree = "<group>"; };
+		9190E7BC30DFE3460000E1E1 /* HowToPlayViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HowToPlayViewModel.swift; sourceTree = "<group>"; };
+		9190E7BE30DFE3550000E1E1 /* HowToPlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HowToPlayView.swift; sourceTree = "<group>"; };
+		9190E7C030DFE3670000E1E1 /* HowToPlayArtwork.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HowToPlayArtwork.swift; sourceTree = "<group>"; };
+		9190E7C430DFE9240000E1E1 /* HapticService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticService.swift; sourceTree = "<group>"; };
+		9190E7C630DFE9520000E1E1 /* ProximityService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProximityService.swift; sourceTree = "<group>"; };
+		9190E7C830DFE9700000E1E1 /* AudioService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioService.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAAA10 /* SamrahApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamrahApp.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAAA12 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
 		AAAAAAAAAAAAAAAAAAAAAA15 /* SamrahViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamrahViewModel.swift; sourceTree = "<group>"; };
@@ -61,6 +75,9 @@
 		AAAAAAAAAAAAAAAAAAAAAA14 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				9190E7C830DFE9700000E1E1 /* AudioService.swift */,
+				9190E7C630DFE9520000E1E1 /* ProximityService.swift */,
+				9190E7C430DFE9240000E1E1 /* HapticService.swift */,
 				AAAAAAAAAAAAAAAAAAAAAA12 /* ProfileStore.swift */,
 			);
 			path = Services;
@@ -69,6 +86,7 @@
 		AAAAAAAAAAAAAAAAAAAAAA17 /* ViewModels */ = {
 			isa = PBXGroup;
 			children = (
+				9190E7BC30DFE3460000E1E1 /* HowToPlayViewModel.swift */,
 				9190E78130DFB85C0000E1E1 /* SettingsViewModel.swift */,
 				AAAAAAAAAAAAAAAAAAAAAA15 /* SamrahViewModel.swift */,
 			);
@@ -78,6 +96,8 @@
 		AAAAAAAAAAAAAAAAAAAAAA22 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				9190E7C030DFE3670000E1E1 /* HowToPlayArtwork.swift */,
+				9190E7BE30DFE3550000E1E1 /* HowToPlayView.swift */,
 				9190E78330DFB87D0000E1E1 /* SettingsView.swift */,
 				9190E77F30DFB6DB0000E1E1 /* SamrahActionStyle.swift */,
 				AAAAAAAAAAAAAAAAAAAAAA18 /* Components.swift */,
@@ -121,6 +141,7 @@
 		AAAAAAAAAAAAAAAAAAAAAAA4 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				9190E7BA30DFE3310000E1E1 /* HowToPlayStep.swift */,
 				AAAAAAAAAAAAAAAAAAAAAAA2 /* Player.swift */,
 			);
 			path = Models;
@@ -206,10 +227,17 @@
 			buildActionMask = 2147483647;
 			files = (
 				AAAAAAAAAAAAAAAAAAAAAAA3 /* Player.swift in Sources */,
+				9190E7BB30DFE3340000E1E1 /* HowToPlayStep.swift in Sources */,
+				9190E7C130DFE3690000E1E1 /* HowToPlayArtwork.swift in Sources */,
 				9190E78030DFB6E20000E1E1 /* SamrahActionStyle.swift in Sources */,
+				9190E7C530DFE9290000E1E1 /* HapticService.swift in Sources */,
+				9190E7C930DFE9830000E1E1 /* AudioService.swift in Sources */,
 				AAAAAAAAAAAAAAAAAAAAAA11 /* SamrahApp.swift in Sources */,
 				AAAAAAAAAAAAAAAAAAAAAA13 /* ProfileStore.swift in Sources */,
 				AAAAAAAAAAAAAAAAAAAAAA16 /* SamrahViewModel.swift in Sources */,
+				9190E7BF30DFE3570000E1E1 /* HowToPlayView.swift in Sources */,
+				9190E7C730DFE9540000E1E1 /* ProximityService.swift in Sources */,
+				9190E7BD30DFE34A0000E1E1 /* HowToPlayViewModel.swift in Sources */,
 				AAAAAAAAAAAAAAAAAAAAAA19 /* Components.swift in Sources */,
 				AAAAAAAAAAAAAAAAAAAAAA1B /* HomeView.swift in Sources */,
 				AAAAAAAAAAAAAAAAAAAAAA1D /* ProfileView.swift in Sources */,
