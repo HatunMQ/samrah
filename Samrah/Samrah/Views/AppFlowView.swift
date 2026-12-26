@@ -3,24 +3,23 @@ import SwiftUI
 // Connects the welcome screens and the home screen to the lobby
 struct AppFlowView: View {
     private enum Step {
+        case splash
         case welcome
         case profile
         case home
         case lobby
     }
 
-    @State private var profileViewModel: ProfileViewModel
-    @State private var step: Step
-
-    init() {
-        let profileViewModel = ProfileViewModel()
-        _profileViewModel = State(initialValue: profileViewModel)
-        // Returning players go straight to the home screen
-        _step = State(initialValue: profileViewModel.hasProfile ? .home : .welcome)
-    }
+    @State private var profileViewModel = ProfileViewModel()
+    @State private var step: Step = .splash
 
     var body: some View {
         switch step {
+        case .splash:
+            SplashView(onFinished: {
+                // Returning players go straight to the home screen
+                step = profileViewModel.hasProfile ? .home : .welcome
+            })
         case .welcome:
             WelcomeView(onStart: { step = .profile })
         case .profile:
