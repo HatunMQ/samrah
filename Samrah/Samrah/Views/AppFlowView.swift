@@ -1,12 +1,13 @@
 import SwiftUI
 
-// Connects the welcome screens and the home screen to the lobby
+// Connects the welcome screens, home, and settings to the lobby
 struct AppFlowView: View {
     private enum Step {
         case splash
         case welcome
         case profile
         case home
+        case settings
         case lobby
     }
 
@@ -27,11 +28,14 @@ struct AppFlowView: View {
                         onSaved: { step = .home },
                         onBack: { step = .welcome })
         case .home:
-            // Temporary: settings and how to play are not linked yet
+            // Temporary: how to play is not linked yet
             HomeView(profile: profileViewModel.profile,
-                     onSettings: { },
+                     onSettings: { step = .settings },
                      onHowToPlay: { },
                      onStartGame: { step = .lobby })
+        case .settings:
+            SettingsView(profileViewModel: profileViewModel,
+                         onClose: { step = .home })
         case .lobby:
             LobbyFlowView(onHome: { step = .home })
         }
