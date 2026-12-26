@@ -12,20 +12,14 @@ struct GameFlowView: View {
     @State private var store: GameStore
     @State private var showLeaveAlert = false
 
-    /// يرجع للشاشة اللي بعد دور العصابة (يربطها الفريق)
-    private let onGangTurnFinished: () -> Void
     /// بعد تأكيد المغادرة (يربطها الفريق بشاشة "طلعت من الجلسة")
     private let onLeaveConfirmed: () -> Void
 
     /// تنفتح بعد "ابدأ اللعبة" في "اكتملت اللمّة"، مع جلسة الشبكة الحقيقية:
     ///   GameFlowView(session: networkSession, onGangTurnFinished: {...}, onLeaveConfirmed: {...})
     init(session: GameSessionService,
-         onGangTurnFinished: @escaping () -> Void = {},
          onLeaveConfirmed: @escaping () -> Void = {}) {
-        let store = GameStore(session: session)
-        store.onGangTurnFinished = onGangTurnFinished
-        _store = State(initialValue: store)
-        self.onGangTurnFinished = onGangTurnFinished
+        _store = State(initialValue: GameStore(session: session))
         self.onLeaveConfirmed = onLeaveConfirmed
     }
 
@@ -45,7 +39,7 @@ struct GameFlowView: View {
             case .nightStart:
                 NightStartView(onLeave: leave)
             case .gangWake:
-                GangWakeView(onLeave: leave)
+                RoleCallView(roleName: "العصابة", onLeave: leave)
             case .gangPrivateMessage:
                 PrivateMessageView(lines: PrivateMessageView.gangLines,
                                    onReady: { store.listenToGangMessage() },
@@ -58,6 +52,20 @@ struct GameFlowView: View {
                 GangAgreedView(onLeave: leave)
             case .gangTimeUp:
                 GangTimeUpView(onLeave: leave)
+            case .guardianWake:
+                RoleCallView(roleName: "حارس الحارة", onLeave: leave)
+            case .guardianChoose:
+                GuardianChooseView(onLeave: leave)
+            case .guardianDone:
+                GuardianDoneView(onLeave: leave)
+            case .trackerWake:
+                RoleCallView(roleName: "قصاص الأثر", onLeave: leave)
+            case .trackerChoose:
+                TrackerChooseView(onLeave: leave)
+            case .trackerResult:
+                TrackerResultView(onLeave: leave)
+            case .nightOver:
+                NightOverView(onLeave: leave)
             }
         }
         .environment(store)

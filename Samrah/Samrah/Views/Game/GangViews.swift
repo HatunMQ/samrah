@@ -58,6 +58,8 @@ struct PlayerTile: View {
     let isSelected: Bool
     /// أسماء ربعي اللي اختاروا هاللاعب
     let chosenBy: [String]
+    /// A short line under the name, like "أنت"
+    var note: String? = nil
     let action: () -> Void
 
     private var isPartnerChoice: Bool { !chosenBy.isEmpty }
@@ -78,6 +80,10 @@ struct PlayerTile: View {
                     }
                     Text(player.name)
                         .font(.samrahPlayerName)
+                }
+                if let note {
+                    Text(note)
+                        .font(.samrahCaption)
                 }
                 if isPartnerChoice {
                     Text(chosenBy.joined(separator: "، "))
@@ -108,6 +114,7 @@ struct PlayerTile: View {
         var parts: [String] = []
         if isSelected { parts.append("اختيارك") }
         if isPartnerChoice { parts.append("اختاره \(chosenBy.joined(separator: " و"))") }
+        if let note { parts.append(note) }
         return parts.joined(separator: "، ")
     }
 }

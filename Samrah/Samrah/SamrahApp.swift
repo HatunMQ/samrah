@@ -11,7 +11,6 @@ import SwiftUI
 struct SamrahApp: App {
     var body: some Scene {
         WindowGroup {
-//            LobbyFlowView(onHome: { }, onStartGame: { })
             ContentView()
         }
     }

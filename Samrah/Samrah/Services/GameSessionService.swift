@@ -18,20 +18,14 @@ protocol GameSessionService: AnyObject {
     var myAssignment: RoleAssignment { get }
     /// مدة اتفاق العصابة بالثواني (العداد الحقيقي على جوال المضيف)
     var gangChooseDuration: Int { get }
+    /// Seconds the guardian or tracker has to choose
+    var soloChooseDuration: Int { get }
     /// True on the phone that created the session
     var isHost: Bool { get }
 
-    /// Host to everyone: all players understood their roles
-    var onNightStarted: (() -> Void)? { get set }
-    /// المضيف ← العصابة: اختيارات الكل تغيرت
-    var onGangChoicesChanged: ((GangChoicesUpdate) -> Void)? { get set }
-    /// المضيف ← العصابة: اتفقتوا / انتهى الوقت
-    var onGangResult: ((GangResult) -> Void)? { get set }
+    /// Every message the host sends to this phone, except the role itself
+    var onMessage: ((GameMessage) -> Void)? { get set }
 
-    /// Tells the host that this player understood their role
-    func sendRoleUnderstood()
-    /// العصابة فتحت شاشة الاختيار: المضيف يبدأ العداد
-    func startGangRound()
-    /// أرسل اختياري للمضيف
-    func sendGangChoice(_ choice: GangChoice)
+    /// Sends a message to the host
+    func sendToHost(_ message: GameMessage)
 }

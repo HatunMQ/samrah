@@ -20,4 +20,11 @@ enum GamePhase: String, Codable {
     case gangWaiting                // بانتظار الاتفاق
     case gangAgreed                 // اتفقتوا (وقت نوم العصابة)
     case gangTimeUp                 // انتهى الوقت (وقت نوم العصابة)
+    case guardianWake
+    case guardianChoose
+    case guardianDone
+    case trackerWake
+    case trackerChoose
+    case trackerResult
+    case nightOver
 }

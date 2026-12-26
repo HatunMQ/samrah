@@ -23,9 +23,24 @@ enum AudioKey: String, CaseIterable {
     case nightStart          = "night_start"           // دخول الليل بقية الجولات
     case gangWake            = "gang_wake"             // وقت صحصحة العصابة
     case gangChooseFirst     = "gang_choose_first_1"   // شرح الاختيار للعصابة أول ليلة بس (خيار ١)
-    case gangSleep           = "gang_sleep"            // وقت نوم العصابة (شاشة اتفقتوا وانتهى الوقت)
+    case gangSleep           = "gang_sleep"            // وقت نوم العصابة
+    case guardianWake        = "guard_wake"            // جاء دور حارس الحارة
+    case trackerWake         = "tracker_wake"          // جاء دور قصّاص الأثر
+    case trackerRight        = "tracker_right"         // اللي فحصه من العصابة
+    case trackerWrong        = "tracker_wrong"         // اللي فحصه من أهل الحارة
 
     var fileName: String { rawValue }
+
+    /// Secret audio plays from the earpiece, so only the player hears it
+    var isSecret: Bool {
+        switch self {
+        case .soundTest, .roleGang, .roleGuardian, .roleTracker, .roleCitizen,
+             .gangChooseFirst, .trackerRight, .trackerWrong:
+            return true
+        default:
+            return false
+        }
+    }
 }
 
 final class NarratorPlayer {
@@ -42,14 +57,13 @@ final class NarratorPlayer {
     @discardableResult
     func play(_ key: AudioKey, muted: Bool = false) -> TimeInterval {
         lastKey = key
+        player?.stop()
         guard let url = url(for: key) else {
             print("🔇 صوت الراوي مو موجود بعد: \(key.fileName)")
             return 0
         }
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-            try AVAudioSession.sharedInstance().setActive(true)
-            player?.stop()
+            try prepareSpeaker(for: key)
             player = try AVAudioPlayer(contentsOf: url)
             player?.volume = muted ? 0 : 1
             player?.prepareToPlay()
@@ -59,6 +73,24 @@ final class NarratorPlayer {
             print("⚠️ خطأ في تشغيل الصوت: \(error)")
             return 0
         }
+    }
+
+    /// The earpiece for secrets, the loudspeaker for everything else
+    private func prepareSpeaker(for key: AudioKey) throws {
+        let audioSession = AVAudioSession.sharedInstance()
+        if key.isSecret {
+            try audioSession.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothA2DP])
+        } else {
+            try audioSession.setCategory(.playback, mode: .spokenAudio)
+        }
+        try audioSession.setActive(true)
+    }
+
+    /// Length of a sound without playing it. Zero if the file is missing.
+    func duration(of key: AudioKey) -> TimeInterval {
+        guard let url = url(for: key),
+              let sound = try? AVAudioPlayer(contentsOf: url) else { return 0 }
+        return sound.duration
     }
 
     /// إعادة النداء: يعيد آخر صوت انشغل

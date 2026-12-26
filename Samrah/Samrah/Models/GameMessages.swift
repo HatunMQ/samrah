@@ -51,4 +51,18 @@ nonisolated enum GameMessage: Codable, Equatable {
     // المضيف ← العصابة
     case gangChoicesUpdate(GangChoicesUpdate)
     case gangResult(GangResult)
+
+    // Host to everyone: the gang goes back to sleep
+    case gangSleep
+    // Host to everyone: it is this role's turn
+    case turnStarted(Role)
+
+    // Guardian to host, and tracker to host
+    case guardianChoice(targetID: String)
+    case trackerChoice(targetID: String)
+    // Host to the tracker only
+    case trackerResult(isGang: Bool)
+
+    // Host to everyone: who was attacked. Nil if nobody was, or they were protected.
+    case nightEnded(victimID: String?)
 }

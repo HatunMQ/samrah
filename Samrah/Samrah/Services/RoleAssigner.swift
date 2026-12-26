@@ -15,11 +15,11 @@ enum RoleRules {
     /// العصابة: ثلث اللاعبين بدون كسور (٤ = ١، ٦ = ٢، ٩ = ٣) — اقتراح لمياء
     static func gangCount(players: Int) -> Int { max(1, players / 3) }
 
-    /// الحارس: من ٦ لاعبين وفوق (حسب ملف "سر الحارة")
-    static func hasGuardian(players: Int) -> Bool { players >= 6 }
+    // Temporary: 6 in the real game
+    static func hasGuardian(players: Int) -> Bool { players >= 2 }
 
-    /// قصّاص الأثر: من ٧ لاعبين وفوق (حسب ملف "سر الحارة")
-    static func hasTracker(players: Int) -> Bool { players >= 7 }
+    // Temporary: 7 in the real game
+    static func hasTracker(players: Int) -> Bool { players >= 3 }
 }
 
 enum RoleAssigner {

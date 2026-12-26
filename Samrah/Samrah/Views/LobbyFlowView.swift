@@ -65,6 +65,7 @@ struct LobbyFlowView: View {
     }
 
     private func leaveGame() {
+        gameSession.stop()
         network.leave()
         step = .start
     }

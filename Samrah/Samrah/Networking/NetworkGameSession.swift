@@ -1,14 +1,13 @@
 import Foundation
 
-// Connects Hajer's game screens to the session network
+// Connects the game screens to the session network
 @MainActor
 final class NetworkGameSession: GameSessionService {
     let gangChooseDuration = 30
+    let soloChooseDuration = 45
     private(set) var myAssignment: RoleAssignment
 
-    var onNightStarted: (() -> Void)?
-    var onGangChoicesChanged: ((GangChoicesUpdate) -> Void)?
-    var onGangResult: ((GangResult) -> Void)?
+    var onMessage: ((GameMessage) -> Void)?
 
     private let network: SessionNetwork
     // Exists on the host's phone only
@@ -52,42 +51,33 @@ final class NetworkGameSession: GameSessionService {
 
     // Hands out the roles. Each phone receives its own role only.
     private func startHosting() {
+        stop()
         let engine = GameHostEngine(players: players,
-                                    gangChooseDuration: gangChooseDuration) { [weak network] message, playerIDs in
+                                    gangChooseDuration: gangChooseDuration,
+                                    soloChooseDuration: soloChooseDuration) { [weak network] message, playerIDs in
             network?.send(message, to: playerIDs)
         }
         self.engine = engine
         engine.startGame()
     }
 
-    // MARK: - Messages from the host
+    // Stops the host's timers when the game is over
+    func stop() {
+        engine?.stop()
+        engine = nil
+    }
+
+    // MARK: - Messages
 
     private func receiveFromHost(_ message: GameMessage) {
-        switch message {
-        case .roleAssignment(let assignment):
+        if case .roleAssignment(let assignment) = message {
             myAssignment = assignment
-        case .nightStarted:
-            onNightStarted?()
-        case .gangChoicesUpdate(let update):
-            onGangChoicesChanged?(update)
-        case .gangResult(let result):
-            onGangResult?(result)
-        case .roleUnderstood, .gangRoundStarted, .gangChoice:
-            break // Only the host receives these
+        } else {
+            onMessage?(message)
         }
     }
 
-    // MARK: - Messages to the host
-
-    func sendRoleUnderstood() {
-        network.sendToHost(.roleUnderstood)
-    }
-
-    func startGangRound() {
-        network.sendToHost(.gangRoundStarted(playerID: me.id))
-    }
-
-    func sendGangChoice(_ choice: GangChoice) {
-        network.sendToHost(.gangChoice(choice))
+    func sendToHost(_ message: GameMessage) {
+        network.sendToHost(message)
     }
 }
