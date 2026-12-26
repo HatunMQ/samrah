@@ -1,16 +1,16 @@
 import SwiftUI
+import AVFoundation
 
 struct TrackerFlowView: View {
     enum Step { case call, pick, result }
 
-    var isTracker = true          // false = لاعب عادي
-    var players = ["نورة", "فهد", "أبو علي", "سارة", "بدر", "ريم", "ليان"]
-    var gang = ["نورة"]           // بيانات تجريبية
+    var isTracker = true
     var round = 1
-    var onFinished: () -> Void = {}   // ينتقلون كلهم
+    var onFinished: () -> Void = {}
 
+    @State var model = TrackerViewModel()
     @State var step = Step.call
-    @State var selected: String?
+    @State var player: AVAudioPlayer?
 
     let night = Color(red: 17/255, green: 16/255, blue: 39/255)
     let gold = Color(red: 243/255, green: 200/255, blue: 100/255)
@@ -18,16 +18,13 @@ struct TrackerFlowView: View {
     var body: some View {
         switch step {
         case .call:
-            RoleCallView(roleName: "قصاص الأثر",
-                         soundName: "tracker_wake",
-                         round: round,
-                         onLeave: onFinished)
+            RoleCallView(roleName: "قصاص الأثر", soundName: "tracker_wake",
+                         round: round, onLeave: onFinished)
                 .task {
                     guard await wait(10) else { return }
                     if isTracker {
                         step = .pick
                     } else {
-                        // للتجربة بس. الحقيقي ينتظر إشارة من جوال القصاص
                         guard await wait(20) else { return }
                         onFinished()
                     }
@@ -35,20 +32,17 @@ struct TrackerFlowView: View {
         case .pick:
             screen {
                 Text("مين تبي تفحص؟").font(.title.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text("اختر لاعب، بنقول لك فريقه بس").opacity(0.8)
+                Text("اختر لاعب، بنقول لك فريقه بس")
                 ScrollView {
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())],
-                              spacing: 10) {
-                        ForEach(players, id: \.self) { name in
-                            playerButton(name)
-                        }
+                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())]) {
+                        ForEach(model.players, id: \.self) { playerButton($0) }
                     }
                 }
                 mainButton("تأكيد الفحص") { step = .result }
-                    .disabled(selected == nil)
+                    .disabled(model.selected == nil)
             }
             .task {
+                // مدة الاختيار ٤٥ ثانية
                 guard await wait(35) else { return }
                 AccessibilityNotification.Announcement("باقي عشر ثواني").post()
                 guard await wait(10) else { return }
@@ -57,23 +51,24 @@ struct TrackerFlowView: View {
         case .result:
             screen {
                 Text("نتيجة الفحص").font(.title.bold())
-                    .accessibilityAddTraits(.isHeader)
-                Text(resultText).font(.title3)
+                Text(model.resultText).font(.title3)
                 Spacer()
                 mainButton("إخفاء النتيجة", action: onFinished)
             }
+            .onAppear { play(model.resultSound) }
+            .onDisappear { player?.stop() }
         }
     }
 
-    var resultText: String {
-        guard let selected else { return "" }
-        return gang.contains(selected)
-            ? "\(selected) من العصابة"
-            : "\(selected) من أهل الحارة"
-    }
-
     func screen<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 16) {
+            HStack {
+                Spacer()
+                Button("مغادرة", action: onFinished)
+                    .buttonStyle(.glass)
+            }
+            .padding(.horizontal, 24)
+
             Image("lens")
                 .interpolation(.none)
                 .resizable()
@@ -83,18 +78,11 @@ struct TrackerFlowView: View {
 
             VStack(spacing: 20) { content() }
                 .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 22)
-                .padding(.top, 32)
-                .padding(.bottom, 16)
+                .padding(22)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32)
-                        .fill(Color(red: 36/255, green: 34/255, blue: 74/255))
-                        .ignoresSafeArea(edges: .bottom)
-                )
+                .background(Color(red: 36/255, green: 34/255, blue: 74/255),
+                            in: RoundedRectangle(cornerRadius: 32))
         }
-        .padding(.top, 48)
         .background(night.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
         .environment(\.colorScheme, .dark)
@@ -112,11 +100,11 @@ struct TrackerFlowView: View {
     }
 
     func playerButton(_ name: String) -> some View {
-        let isSelected = selected == name
+        let isSelected = model.selected == name
         return Button {
-            selected = name
+            model.selected = name
         } label: {
-            Text(name)
+            Text(isSelected ? "✓ \(name)" : name)
                 .font(.headline)
                 .foregroundStyle(isSelected ? night : .white)
                 .frame(maxWidth: .infinity, minHeight: 64)
@@ -124,7 +112,15 @@ struct TrackerFlowView: View {
                     .interactive(), in: .rect(cornerRadius: 16))
         }
         .buttonStyle(.plain)
+        .accessibilityLabel(name)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    func play(_ name: String) {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "mp3") else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.playback)
+        player = try? AVAudioPlayer(contentsOf: url)
+        player?.play()
     }
 
     func wait(_ seconds: Int) async -> Bool {
@@ -132,10 +128,6 @@ struct TrackerFlowView: View {
     }
 }
 
-#Preview("القصاص") {
+#Preview {
     TrackerFlowView()
-}
-
-#Preview("لاعب عادي") {
-    TrackerFlowView(isTracker: false)
 }
