@@ -2,16 +2,15 @@
 //  ContentView.swift
 //  Samrah
 //
-//  بداية التطبيق (يربطها الفريق: السبلاش ← هلا والله ← وش نناديك؟ ← الرئيسية ← الجلسة).
-//  شاشات اللعبة تنفتح بعد "ابدأ اللعبة" في "اكتملت اللمّة":
-//      GameFlowView(session: networkSession)
+//  بداية التطبيق: هلا والله ← وش نناديك؟ ← الرئيسية ← الجلسة ← اللعبة.
 //
 
 import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        LobbyFlowView(onHome: { })
+        AppFlowView()
+            // The whole app reads from right to left
             .environment(\.layoutDirection, .rightToLeft)
     }
 }

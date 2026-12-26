@@ -15,10 +15,7 @@ final class SessionNetwork {
     private(set) var hasStarted = false
     private(set) var hasEnded = false
 
-    // Temporary: use the player's real name and picture
     let myID = UUID()
-    private let myName = "لاعب \(Int.random(in: 1...99))"
-    private let myAvatar = ["avatar1", "avatar2"].randomElement() ?? "avatar1"
 
     @ObservationIgnored private var networkTask: Task<Void, Never>?
     // Used by the host only: one connection for each player
@@ -247,10 +244,16 @@ final class SessionNetwork {
         hasEnded = false
     }
 
+    // The name and picture saved on this phone
     private func makeMe(isHost: Bool) -> SessionPlayer {
-        SessionPlayer(id: myID, name: myName, avatar: myAvatar, isHost: isHost)
+        let profile = ProfileStore().load()
+        return SessionPlayer(id: myID,
+                             name: profile.cleanName,
+                             avatar: profile.avatar.imageName,
+                             isHost: isHost)
     }
-
+    
+    
     // Messages travel as JSON over TCP. Keepalive notices phones that disappear.
     nonisolated private static func makeStack() -> Stack {
         Coder(SessionMessage.self, using: .json) {
