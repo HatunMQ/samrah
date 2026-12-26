@@ -1,5 +1,6 @@
 import SwiftUI
 
+// Connects the lobby screens. The screens don't know what comes next.
 struct LobbyFlowView: View {
     let onHome: () -> Void
     let onStartGame: () -> Void
@@ -11,6 +12,8 @@ struct LobbyFlowView: View {
         case guestLobby
     }
 
+    // One connection shared by all lobby screens
+    @State private var network = SessionNetwork()
     @State private var step: Step = .start
 
     var body: some View {
@@ -20,15 +23,18 @@ struct LobbyFlowView: View {
                              onJoin: { step = .join },
                              onBack: onHome)
         case .join:
-            JoinSessionView(onJoined: { step = .guestLobby },
+            JoinSessionView(network: network,
+                            onJoined: { step = .guestLobby },
                             onBack: { step = .start },
                             onHome: onHome)
         case .hostLobby:
-            LobbyView(isHost: true,
+            LobbyView(network: network,
+                      isHost: true,
                       onLeave: { step = .start },
                       onStartGame: onStartGame)
         case .guestLobby:
-            LobbyView(isHost: false,
+            LobbyView(network: network,
+                      isHost: false,
                       onLeave: { step = .start },
                       onStartGame: onStartGame)
         }

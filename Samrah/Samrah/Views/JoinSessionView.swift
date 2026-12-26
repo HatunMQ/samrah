@@ -6,10 +6,20 @@ struct JoinSessionView: View {
     let onBack: () -> Void
     let onHome: () -> Void
 
-    @State private var viewModel = JoinSessionViewModel()
+    @State private var viewModel: JoinSessionViewModel
     @FocusState private var isTyping: Bool
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    init(network: SessionNetwork,
+         onJoined: @escaping () -> Void,
+         onBack: @escaping () -> Void,
+         onHome: @escaping () -> Void) {
+        self.onJoined = onJoined
+        self.onBack = onBack
+        self.onHome = onHome
+        _viewModel = State(initialValue: JoinSessionViewModel(network: network))
+    }
+    
     var body: some View {
         PanelScreen {
             Image(decorative: "header_door")
@@ -117,12 +127,12 @@ struct JoinSessionView: View {
 }
 
 #Preview("Default") {
-    JoinSessionView(onJoined: { }, onBack: { }, onHome: { })
+    JoinSessionView(network: SessionNetwork(), onJoined: { }, onBack: { }, onHome: { })
         .environment(\.layoutDirection, .rightToLeft)
 }
 
 #Preview("Large Text") {
-    JoinSessionView(onJoined: { }, onBack: { }, onHome: { })
+    JoinSessionView(network: SessionNetwork(), onJoined: { }, onBack: { }, onHome: { })
         .environment(\.layoutDirection, .rightToLeft)
         .dynamicTypeSize(.accessibility3)
 }

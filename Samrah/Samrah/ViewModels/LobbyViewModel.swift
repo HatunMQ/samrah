@@ -5,23 +5,24 @@ import Observation
 @Observable
 final class LobbyViewModel {
     let isHost: Bool
-    let code = "4829"// Temporary
     let minimumPlayers = 4
-    private(set) var players: [PlayerCardItem]
+    private let network: SessionNetwork
 
-    init(isHost: Bool) {
+    init(network: SessionNetwork, isHost: Bool) {
+        self.network = network
         self.isHost = isHost
+    }
 
-        // Temporary
-        if isHost {
-            players = [
-                PlayerCardItem(name: "فيصل", avatar: "avatar1", subtitle: "المضيف")
-            ]
-        } else {
-            players = [
-                PlayerCardItem(name: "نورة", avatar: "avatar2", subtitle: "المضيف"),
-                PlayerCardItem(name: "فيصل", avatar: "avatar1", subtitle: "أنت")
-            ]
+    var code: String { network.code }
+    var hasStarted: Bool { network.hasStarted }
+    var hasEnded: Bool { network.hasEnded }
+
+    var players: [PlayerCardItem] {
+        network.players.map { player in
+            PlayerCardItem(id: player.id,
+                           name: player.name,
+                           avatar: player.avatar,
+                           subtitle: subtitle(for: player))
         }
     }
 
@@ -36,8 +37,7 @@ final class LobbyViewModel {
 
     // No message once the host can start
     var message: String? {
-        // Temporary: use the real host name
-        if !isHost { return "ننتظر نورة تبدأ اللعبة" }
+        if !isHost { return "ننتظر البداية من \(hostName)" }
         return canStart ? nil : "ننتظر الباقين يدخلون..."
     }
 
@@ -45,22 +45,27 @@ final class LobbyViewModel {
         "ادخل جلستنا في سمرة، الكود: \(code)"
     }
 
-    // Temporary
-    func simulatePlayersJoining() async {
-        let guests = [
-            PlayerCardItem(name: "فهد", avatar: "avatar1"),
-            PlayerCardItem(name: "سارة", avatar: "avatar2"),
-            PlayerCardItem(name: "بدر", avatar: "avatar1"),
-            PlayerCardItem(name: "ريم", avatar: "avatar2")
-        ]
-
-        for guest in guests {
-            do {
-                try await Task.sleep(for: .seconds(1))
-            } catch {
-                return
-            }
-            players.append(guest)
+    // The host opens a new session. A joined player is already connected.
+    func openSession() {
+        if isHost && code.isEmpty {
+            network.createSession()
         }
+    }
+
+    func startGame() {
+        network.startGame()
+    }
+
+    func leave() {
+        network.leave()
+    }
+
+    private var hostName: String {
+        network.players.first { $0.isHost }?.name ?? "المضيف"
+    }
+
+    private func subtitle(for player: SessionPlayer) -> String? {
+        if player.isHost { return "المضيف" }
+        return player.id == network.myID ? "أنت" : nil
     }
 }

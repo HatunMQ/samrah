@@ -9,6 +9,12 @@ final class JoinSessionViewModel {
         case searching
         case notFound
     }
+    
+    private let network: SessionNetwork
+
+    init(network: SessionNetwork) {
+        self.network = network
+    }
 
     let codeLength = 4
     var code = ""
@@ -22,10 +28,8 @@ final class JoinSessionViewModel {
         guard canJoin else { return false }
         phase = .searching
         
-        // Temporary: replace with the real network search
-        try? await Task.sleep(for: .seconds(1))
-        let found = code == "4829"
-
+        let found = await network.join(code: code)
+        
         phase = found ? .entering : .notFound
         return found
     }

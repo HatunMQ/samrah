@@ -10,15 +10,27 @@ struct LobbyView: View {
     @State private var showCopiedAlert = false
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    init(isHost: Bool,
+    init(network: SessionNetwork,
+         isHost: Bool,
          onLeave: @escaping () -> Void,
          onStartGame: @escaping () -> Void) {
         self.onLeave = onLeave
         self.onStartGame = onStartGame
-        _viewModel = State(initialValue: LobbyViewModel(isHost: isHost))
+        _viewModel = State(initialValue: LobbyViewModel(network: network, isHost: isHost))
     }
-
     var body: some View {
+        if viewModel.hasEnded {
+            SamrahDialog(title: "انتهت الجلسة",
+                         message: "المضيف طلع أو انقطع الاتصال") {
+                Button("رجوع", action: viewModel.startGame)
+                    .buttonStyle(.gold)
+            }
+        } else {
+            lobby
+        }
+    }
+    
+    private var lobby: some View {
         PanelScreen {
             header
         } content: {
@@ -60,13 +72,21 @@ struct LobbyView: View {
                 }
                 .buttonStyle(.gold)
             }
-        }        .task {
-            // Temporary: replace with real players from the network
-            await viewModel.simulatePlayersJoining()
+        }       .task {
+            viewModel.openSession()
+        }
+        .onAppear {
+            // Keeps the screen on, because a locked phone drops the connection
+            UIApplication.shared.isIdleTimerDisabled = true
+        }
+        .onChange(of: viewModel.hasStarted) {
+            if viewModel.hasStarted {
+                onStartGame()
+            }
         }
         .onChange(of: viewModel.players.count) { oldCount, newCount in
             // VoiceOver announces each new player
-            if newCount > oldCount, let player = viewModel.players.last {
+            if oldCount > 0, newCount > oldCount, let player = viewModel.players.last {
                 AccessibilityNotification.Announcement("دخل الجلسة: \(player.name)").post()
             }
         }
@@ -85,7 +105,7 @@ struct LobbyView: View {
                     .padding(.top, 26)
             }
 
-            LeaveButton(action: onLeave)
+            LeaveButton(action: leave)
                 .padding(.vertical, 27)
                 .padding(.trailing, 26)
         }
@@ -127,20 +147,25 @@ struct LobbyView: View {
         UIPasteboard.general.string = viewModel.code
         showCopiedAlert = true
     }
+    
+    private func leave() {
+        viewModel.leave()
+        onLeave()
+    }
 }
 
-#Preview("المضيف") {
-    LobbyView(isHost: true, onLeave: { }, onStartGame: { })
+#Preview("Host") {
+    LobbyView(network: SessionNetwork(), isHost: true, onLeave: { }, onStartGame: { })
         .environment(\.layoutDirection, .rightToLeft)
 }
 
-#Preview("لاعب") {
-    LobbyView(isHost: false, onLeave: { }, onStartGame: { })
+#Preview("Player") {
+    LobbyView(network: SessionNetwork(), isHost: false, onLeave: { }, onStartGame: { })
         .environment(\.layoutDirection, .rightToLeft)
 }
 
 #Preview("Large Text") {
-    LobbyView(isHost: true, onLeave: { }, onStartGame: { })
+    LobbyView(network: SessionNetwork(), isHost: true, onLeave: { }, onStartGame: { })
         .environment(\.layoutDirection, .rightToLeft)
         .dynamicTypeSize(.accessibility3)
 }
