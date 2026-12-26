@@ -13,7 +13,7 @@ struct NightStartView: View {
     let onLeave: () -> Void
 
     var body: some View {
-        PanelScreen(
+        GamePanelScreen(
             artName: "night_moon",
             fallbackSymbol: "moon.stars.fill",
             round: store.round,
@@ -34,7 +34,7 @@ struct GangWakeView: View {
     let onLeave: () -> Void
 
     var body: some View {
-        PanelScreen(
+        GamePanelScreen(
             artName: "night_moon",
             fallbackSymbol: "moon.stars.fill",
             round: store.round,
@@ -45,6 +45,26 @@ struct GangWakeView: View {
             ScreenBody(text: "انتظروا إشارة فهد، التعليمات توصل لصاحب الدور على جواله بس")
         } buttons: {
             GameButton(title: "إعادة النداء") { store.replayNarration() }
+        }
+    }
+}
+
+
+/// "ننتظر الباقين": بعد ما يفهم اللاعب دوره
+struct RoleWaitingView: View {
+    let onLeave: () -> Void
+
+    var body: some View {
+        GamePanelScreen(
+            artName: "night_moon",
+            fallbackSymbol: "moon.stars.fill",
+            onLeave: onLeave
+        ) {
+            ScreenTitle(text: "ننتظر الباقين")
+            Spacer().frame(height: 24)
+            ScreenBody(text: "يبدأ الليل أول ما الكل يفهم دوره")
+        } buttons: {
+            EmptyView()
         }
     }
 }

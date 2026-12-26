@@ -12,46 +12,38 @@ struct StoryIntroView: View {
     let onLeave: () -> Void
 
     var body: some View {
-        ZStack {
-            SamrahTheme.background.ignoresSafeArea()
-            VStack(spacing: 0) {
-                // السماء والحارة والشخصية
-                ZStack(alignment: .bottom) {
-                    Image("night_skyline")
-                        .resizable()
-                        .interpolation(.none)
-                        .scaledToFill()
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 240)
-                        .clipped()
-                    Image("story_character")
-                        .resizable()
-                        .interpolation(.none)
-                        .scaledToFit()
-                        .frame(height: 190)
+        PanelScreen {
+            // السماء والحارة والشخصية
+            ZStack(alignment: .bottom) {
+                Image("header_city")
+                    .resizable()
+                    .scaledToFit()
+                    // Tucks the bottom of the city behind the panel
+                    .padding(.bottom, -27)
+                Image("story_character")
+                    .resizable()
+                    .interpolation(.none)
+                    .scaledToFit()
+                    .frame(maxHeight: 247)
+            }
+            .accessibilityHidden(true)
+        } content: {
+            // الكرت
+            VStack(spacing: 12) {
+                // Scrolls only when the text gets too large to fit
+                ScrollView {
+                    VStack(spacing: 20) {
+                        ScreenTitle(text: "يا أهل الحارة")
+                        ScreenBody(text: "كانت حارتنا تعيش بأمان، وفي ليلة هادية دخلت عصابة واندسّت بين أهلها")
+                        ScreenBody(text: "من يومها صار الشك بين الجيران... مين يخفي سرّه؟")
+                        ScreenBody(text: "دوركم تحمون أهل الحارة وتكشفون العصابة")
+                    }
+                    .padding(.top, 12)
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
-                .padding(.top, 20)
+                .scrollBounceBehavior(.basedOnSize)
 
-                // الكرت
-                VStack(spacing: 14) {
-                    ScreenTitle(text: "يا أهل الحارة")
-                    ScreenBody(text: "كانت حارتنا تعيش بأمان، وفي ليلة هادية دخلت عصابة واندسّت بين أهلها")
-                    ScreenBody(text: "من يومها صار الشك بين الجيران... مين يخفي سرّه؟")
-                    ScreenBody(text: "دوركم تحمون أهل الحارة وتكشفون العصابة")
-                    Spacer(minLength: 12)
-                    GameButton(title: "ندخل الحارة") { store.enterNeighborhood() }
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 28)
-                .padding(.bottom, 24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
-                        .fill(SamrahTheme.panel)
-                        .ignoresSafeArea(edges: .bottom)
-                )
+                GameButton(title: "ندخل الحارة") { store.enterNeighborhood() }
             }
         }
     }

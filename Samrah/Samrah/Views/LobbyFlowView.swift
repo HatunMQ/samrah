@@ -1,20 +1,28 @@
 import SwiftUI
 
-// Connects the lobby screens. The screens don't know what comes next.
+// Connects the lobby screens to the game. The screens don't know what comes next.
 struct LobbyFlowView: View {
     let onHome: () -> Void
-    let onStartGame: () -> Void
 
     private enum Step {
         case start
         case join
         case hostLobby
         case guestLobby
+        case game
     }
 
-    // One connection shared by all lobby screens
-    @State private var network = SessionNetwork()
+    // One connection shared by the lobby and the game
+    @State private var network: SessionNetwork
+    @State private var gameSession: NetworkGameSession
     @State private var step: Step = .start
+
+    init(onHome: @escaping () -> Void) {
+        self.onHome = onHome
+        let network = SessionNetwork()
+        _network = State(initialValue: network)
+        _gameSession = State(initialValue: NetworkGameSession(network: network))
+    }
 
     var body: some View {
         switch step {
@@ -31,17 +39,38 @@ struct LobbyFlowView: View {
             LobbyView(network: network,
                       isHost: true,
                       onLeave: { step = .start },
-                      onStartGame: onStartGame)
+                      onStartGame: { step = .game })
         case .guestLobby:
             LobbyView(network: network,
                       isHost: false,
                       onLeave: { step = .start },
-                      onStartGame: onStartGame)
+                      onStartGame: { step = .game })
+        case .game:
+            game
         }
+    }
+
+    @ViewBuilder
+    private var game: some View {
+        if network.hasEnded {
+            SamrahDialog(title: "انتهت الجلسة",
+                         message: "المضيف طلع أو انقطع الاتصال") {
+                Button("رجوع", action: leaveGame)
+                    .buttonStyle(.gold)
+            }
+            .onAppear { NarratorPlayer.shared.stop() }
+        } else {
+            GameFlowView(session: gameSession, onLeaveConfirmed: leaveGame)
+        }
+    }
+
+    private func leaveGame() {
+        network.leave()
+        step = .start
     }
 }
 
 #Preview {
-    LobbyFlowView(onHome: { }, onStartGame: { })
+    LobbyFlowView(onHome: { })
         .environment(\.layoutDirection, .rightToLeft)
 }

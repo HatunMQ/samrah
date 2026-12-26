@@ -40,6 +40,8 @@ struct GameFlowView: View {
                                    onLeave: leave)
             case .roleReveal:
                 RoleRevealView(onLeave: leave)
+            case .roleWaiting:
+                RoleWaitingView(onLeave: leave)
             case .nightStart:
                 NightStartView(onLeave: leave)
             case .gangWake:
@@ -66,14 +68,18 @@ struct GameFlowView: View {
             // VoiceOver يبدأ يقرأ الشاشة الجديدة من أولها
             UIAccessibility.post(notification: .screenChanged, argument: nil)
         }
-        .alert("بتطلع من الجلسة؟", isPresented: $showLeaveAlert) {
-            Button("ارجع للجلسة", role: .cancel) {}
-            Button("تأكيد المغادرة", role: .destructive) {
-                NarratorPlayer.shared.stop()
-                onLeaveConfirmed()
+        .fullScreenCover(isPresented: $showLeaveAlert) {
+            SamrahDialog(title: "بتطلع من الجلسة؟",
+                         message: "إذا طلعت ما تقدر ترجع لنفس الجولة") {
+                GameButton(title: "أرجع للجلسة") {
+                    showLeaveAlert = false
+                }
+                GameButton(title: "تأكيد المغادرة", style: .secondary) {
+                    showLeaveAlert = false
+                    NarratorPlayer.shared.stop()
+                    onLeaveConfirmed()
+                }
             }
-        } message: {
-            Text("إذا طلعت ما تقدر ترجع لنفس الجولة")
         }
     }
 

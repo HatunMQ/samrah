@@ -5,7 +5,7 @@ import Observation
 @Observable
 final class LobbyViewModel {
     let isHost: Bool
-    let minimumPlayers = 4
+    let minimumPlayers = 2
     private let network: SessionNetwork
 
     init(network: SessionNetwork, isHost: Bool) {

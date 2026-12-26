@@ -3,6 +3,7 @@
 //  Samrah
 //
 //  الأزرار: ذهبي (أساسي) وبنفسجي (ثانوي).
+//  الشكل نفسه موجود في SamrahButtonStyle.swift
 //
 
 import SwiftUI
@@ -16,31 +17,9 @@ struct GameButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 15, weight: .bold))
-                .frame(maxWidth: .infinity)
-                .frame(height: 50)
-                .foregroundStyle(style == .primary ? SamrahTheme.onGold : SamrahTheme.textPrimary)
-                .background(background)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(style == .secondary ? SamrahTheme.secondaryBorder : .clear, lineWidth: 1)
-                )
-                .opacity(isEnabled ? 1 : 0.5)
-        }
-        .buttonStyle(.plain)
-        .disabled(!isEnabled)
-        .accessibilityLabel(title)
-        .accessibilityAddTraits(.isButton)
-    }
-
-    @ViewBuilder private var background: some View {
-        switch style {
-        case .primary:   SamrahTheme.goldGradient
-        case .secondary: SamrahTheme.secondary
-        }
+        Button(title, action: action)
+            .buttonStyle(style == .primary ? SamrahButtonStyle.gold : SamrahButtonStyle.purple)
+            .disabled(!isEnabled)
     }
 }
 
@@ -48,7 +27,9 @@ struct GameButton: View {
     VStack(spacing: 12) {
         GameButton(title: "ندخل الحارة") {}
         GameButton(title: "اختبر الصوت أول", style: .secondary) {}
+        GameButton(title: "زر مقفل", isEnabled: false) {}
     }
-    .padding()
-    .background(SamrahTheme.background)
+    .padding(.horizontal, 26)
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(Color.samrahPanel)
 }

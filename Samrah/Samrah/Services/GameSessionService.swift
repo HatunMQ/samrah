@@ -4,13 +4,7 @@
 //
 //  طبقة الاتصال بين الجوالات (على جوال كل لاعب).
 //  الشاشات ما تعرف وش يصير في الشبكة، تكلم هالطبقة بس.
-//
-//  👩‍💻 للمياء: سوّي كلاس يطبّق GameSessionService بالـ Network framework:
-//  - me و players: من شاشة "وش نناديك؟" و "اكتملت اللمّة"
-//  - myAssignment: يوصل من المضيف (GameMessage.roleAssignment)
-//  - لما توصل رسالة من المضيف، نادي onGangChoicesChanged أو onGangResult
-//  - sendGangChoice و startGangRound: أرسليها للمضيف (GameMessage)
-//  وعلى جوال المضيف شغّلي GameHostEngine (في GameHostEngine.swift).
+//  التطبيق الحقيقي لها موجود في NetworkGameSession.swift
 //
 
 import Foundation
@@ -24,12 +18,18 @@ protocol GameSessionService: AnyObject {
     var myAssignment: RoleAssignment { get }
     /// مدة اتفاق العصابة بالثواني (العداد الحقيقي على جوال المضيف)
     var gangChooseDuration: Int { get }
+    /// True on the phone that created the session
+    var isHost: Bool { get }
 
+    /// Host to everyone: all players understood their roles
+    var onNightStarted: (() -> Void)? { get set }
     /// المضيف ← العصابة: اختيارات الكل تغيرت
     var onGangChoicesChanged: ((GangChoicesUpdate) -> Void)? { get set }
     /// المضيف ← العصابة: اتفقتوا / انتهى الوقت
     var onGangResult: ((GangResult) -> Void)? { get set }
 
+    /// Tells the host that this player understood their role
+    func sendRoleUnderstood()
     /// العصابة فتحت شاشة الاختيار: المضيف يبدأ العداد
     func startGangRound()
     /// أرسل اختياري للمضيف

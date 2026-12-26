@@ -16,7 +16,7 @@ struct PrivateMessageView: View {
     let onLeave: () -> Void
 
     var body: some View {
-        PanelScreen(
+        GamePanelScreen(
             artName: "private_phone",
             fallbackSymbol: "iphone.radiowaves.left.and.right",
             round: round,

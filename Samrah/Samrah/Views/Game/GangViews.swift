@@ -11,15 +11,19 @@ import SwiftUI
 
 struct GangChooseView: View {
     @Environment(GameStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var typeSize
     let onLeave: () -> Void
 
-    private let columns = [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)]
+    // Two columns, or one when the user's text size is very large
+    private var columns: [GridItem] {
+        Array(repeating: GridItem(.flexible(), spacing: 12),
+              count: typeSize.isAccessibilitySize ? 1 : 2)
+    }
 
     var body: some View {
-        PanelScreen(
+        GamePanelScreen(
             artName: "",
             fallbackSymbol: "",
-            artSize: 0,
             timer: (store.timerText, store.secondsLeft),
             onLeave: onLeave
         ) {
@@ -28,21 +32,18 @@ struct GangChooseView: View {
                        ? "اختار لاعب واحد خلال \(store.chooseDuration.arabicDigits) ثانية"
                        : "اتفقوا على لاعب واحد خلال \(store.chooseDuration.arabicDigits) ثانية")
             // تنزل لو كثروا اللاعبين
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: 10) {
-                    ForEach(store.choosablePlayers) { player in
-                        PlayerTile(
-                            player: player,
-                            isSelected: store.myChoice == player,
-                            chosenBy: store.partnersWhoChose(player).map(\.name)
-                        ) {
-                            store.select(player)
-                        }
+            LazyVGrid(columns: columns, spacing: 10) {
+                ForEach(store.choosablePlayers) { player in
+                    PlayerTile(
+                        player: player,
+                        isSelected: store.myChoice == player,
+                        chosenBy: store.partnersWhoChose(player).map(\.name)
+                    ) {
+                        store.select(player)
                     }
                 }
-                .padding(.top, 4)
             }
-            .scrollIndicators(.hidden)
+            .padding(.top, 4)
         } buttons: {
             GameButton(title: "تأكيد الاختيار", isEnabled: store.myChoice != nil) {
                 store.confirmChoice()
@@ -61,33 +62,40 @@ struct PlayerTile: View {
 
     private var isPartnerChoice: Bool { !chosenBy.isEmpty }
 
+    private var goldGradient: LinearGradient {
+        LinearGradient(colors: [.samrahGoldButton, .samrahGoldButtonDark],
+                       startPoint: .top,
+                       endPoint: .bottom)
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: 2) {
                 HStack(spacing: 6) {
                     if isSelected {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.samrahSmallButton)
                     }
                     Text(player.name)
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.samrahPlayerName)
                 }
                 if isPartnerChoice {
                     Text(chosenBy.joined(separator: "، "))
-                        .font(.system(size: 10))
-                        .opacity(0.8)
+                        .font(.samrahCaption)
                 }
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: 46)
-            .foregroundStyle(isSelected ? SamrahTheme.onGold : SamrahTheme.textPrimary)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .foregroundStyle(isSelected ? Color.samrahButtonText : Color.samrahText)
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(isSelected ? AnyShapeStyle(SamrahTheme.goldGradient) : AnyShapeStyle(SamrahTheme.tile))
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(isSelected ? AnyShapeStyle(goldGradient) : AnyShapeStyle(Color.samrahField))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(isPartnerChoice && !isSelected ? SamrahTheme.goldTop : .clear, lineWidth: 1.5)
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(isPartnerChoice && !isSelected ? Color.samrahGoldButton : .clear, lineWidth: 2)
             )
         }
         .buttonStyle(.plain)
@@ -111,10 +119,9 @@ struct GangWaitingView: View {
     let onLeave: () -> Void
 
     var body: some View {
-        PanelScreen(
+        GamePanelScreen(
             artName: "",
             fallbackSymbol: "",
-            artSize: 0,
             timer: (store.timerText, store.secondsLeft),
             onLeave: onLeave
         ) {
@@ -174,6 +181,7 @@ struct ResultCardScreen: View {
         CardScreen(
             artName: "role_house",
             fallbackSymbol: "house.fill",
+            artTouchesCard: true,
             buttonTitle: buttonTitle,
             onButton: onButton,
             onLeave: onLeave

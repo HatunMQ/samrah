@@ -13,6 +13,9 @@ import UIKit
 @Observable
 final class GameStore {
 
+    /// Change to true if several phones narrating together sound like an echo
+    private static let onlyHostNarrates = false
+
     // MARK: - الحالة
 
     private(set) var phase: GamePhase = .storyIntro
@@ -31,15 +34,10 @@ final class GameStore {
     @ObservationIgnored private var timerTask: Task<Void, Never>?
     @ObservationIgnored private var advanceTask: Task<Void, Never>?
     @ObservationIgnored private var hasConfirmed = false
+    @ObservationIgnored private var hasStarted = false
 
     init(session: GameSessionService) {
         self.session = session
-        self.session.onGangChoicesChanged = { [weak self] update in
-            self?.gangChoicesChanged(update)
-        }
-        self.session.onGangResult = { [weak self] result in
-            self?.gangResultArrived(result)
-        }
     }
 
     // MARK: - معلومات اللاعب
@@ -65,7 +63,22 @@ final class GameStore {
 
     /// تبدأ اللعبة من أول شاشة
     func start() {
+        guard !hasStarted else { return }
+        hasStarted = true
+        listenToSession()
         go(to: .storyIntro)
+    }
+
+    private func listenToSession() {
+        session.onNightStarted = { [weak self] in
+            self?.beginNight()
+        }
+        session.onGangChoicesChanged = { [weak self] update in
+            self?.gangChoicesChanged(update)
+        }
+        session.onGangResult = { [weak self] result in
+            self?.gangResultArrived(result)
+        }
     }
 
     // سرد القصة ← ندخل الحارة
@@ -84,11 +97,16 @@ final class GameStore {
         NarratorPlayer.shared.play(.soundTest)
     }
 
-    // فهمت دوري ← حلّ الليل
+    // فهمت دوري ← ننتظر الباقين
     func roleUnderstood() {
+        go(to: .roleWaiting)
+        session.sendRoleUnderstood()
+    }
+
+    // المضيف: الكل جاهز ← حلّ الليل
+    private func beginNight() {
         let duration = go(to: .nightStart)
         // ننتقل لدور العصابة بعد ما يخلص الراوي.
-        // في الأونلاين: المضيف هو اللي يقرر متى.
         scheduleAdvance(after: max(duration, 3) + 1) { [weak self] in
             guard let self else { return }
             let wakeDuration = self.go(to: .gangWake)
@@ -172,7 +190,7 @@ final class GameStore {
         }
     }
 
-    /// 👩‍💻 هنا يخلص دور العصابة. اللي بعده (الحارس، القصّاص، الصبح...) يربطونه الفريق.
+    /// هنا يخلص دور العصابة. اللي بعده (الحارس، القصّاص، الصبح...) يربطونه الفريق.
     @ObservationIgnored var onGangTurnFinished: (() -> Void)?
 
     // اتفقتوا ← إخفاء الاختيار
@@ -234,15 +252,25 @@ final class GameStore {
 
     // MARK: - الصوت و VoiceOver
 
+    /// Public narration: the whole room hears it
+    private func narrateToRoom(_ key: AudioKey) -> TimeInterval {
+        let isMuted = Self.onlyHostNarrates && !session.isHost
+        return NarratorPlayer.shared.play(key, muted: isMuted)
+    }
+
     @discardableResult
     private func narrate(for phase: GamePhase) -> TimeInterval {
         let narrator = NarratorPlayer.shared
         switch phase {
-        case .storyIntro:          return narrator.play(.storyIntro)
+        case .storyIntro:          return narrateToRoom(.storyIntro)
         case .rolePrivateMessage:  return narrator.play(.privateMessage)
         case .roleReveal:          return narrator.play(roleAudio)
-        case .nightStart:          return narrator.play(round == 1 ? .nightFirst : .nightStart)
-        case .gangWake:            return narrator.play(.gangWake)
+        case .roleWaiting:
+            // Stops the secret role audio as soon as the player continues
+            narrator.stop()
+            return 0
+        case .nightStart:          return narrateToRoom(round == 1 ? .nightFirst : .nightStart)
+        case .gangWake:            return narrateToRoom(.gangWake)
         case .gangPrivateMessage:  return 0   // ما لها صوت خاص
         case .gangChoose:
             // شرح الاختيار أول ليلة بس

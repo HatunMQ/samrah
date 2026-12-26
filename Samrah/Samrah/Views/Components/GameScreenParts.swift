@@ -2,32 +2,12 @@
 //  GameScreenParts.swift
 //  Samrah
 //
-//  قطع تتكرر في كل شاشات اللعبة: زر المغادرة، رقم الجولة، العداد، الرسمة، والكرت.
+//  قطع تتكرر في كل شاشات اللعبة: رقم الجولة، العداد، الرسمة، والكرت.
+//  زر المغادرة موجود في LeaveButton.swift
 //
 
 import SwiftUI
 import UIKit
-
-// MARK: - زر المغادرة (فوق يسار)
-
-struct LeaveButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text("مغادرة")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(SamrahTheme.textPrimary)
-                .padding(.horizontal, 14)
-                .frame(height: 30)
-                .background(SamrahTheme.secondary)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(SamrahTheme.secondaryBorder, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("مغادرة الجلسة")
-    }
-}
 
 // MARK: - العداد 00:30
 
@@ -37,13 +17,11 @@ struct TimerBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 14, weight: .bold).monospacedDigit())
-            .foregroundStyle(SamrahTheme.textPrimary)
-            .padding(.horizontal, 12)
-            .frame(height: 32)
-            .background(SamrahTheme.secondary)
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(SamrahTheme.secondaryBorder, lineWidth: 1))
+            .font(.samrahButton.monospacedDigit())
+            .foregroundStyle(Color.samrahText)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .glassEffect(.regular.tint(.samrahPurpleButton), in: .rect(cornerRadius: 19))
             .environment(\.layoutDirection, .leftToRight)
             .accessibilityLabel("باقي \(secondsLeft) ثانية")
     }
@@ -55,7 +33,7 @@ struct TimerBadge: View {
 struct ArtImage: View {
     let name: String
     let fallbackSymbol: String
-    var size: CGFloat = 70
+    var size: CGFloat = 100
 
     var body: some View {
         Group {
@@ -68,11 +46,11 @@ struct ArtImage: View {
                 Image(systemName: fallbackSymbol)
                     .resizable()
                     .scaledToFit()
-                    .foregroundStyle(SamrahTheme.goldGradient)
+                    .foregroundStyle(Color.samrahGoldButton)
                     .padding(size * 0.15)
             }
         }
-        .frame(width: size, height: size)
+        .frame(width: size, height: size * 0.87, alignment: .bottom)
         .accessibilityHidden(true) // رسمة للزينة، VoiceOver يتجاهلها
     }
 }
@@ -85,14 +63,14 @@ struct GameTopBar: View {
     let onLeave: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 16) {
             HStack {
                 LeaveButton(action: onLeave)
                 Spacer()
                 if let round {
                     Text("الجولة \(round.arabicDigits)")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(SamrahTheme.textPrimary)
+                        .font(.samrahSmallButton)
+                        .foregroundStyle(Color.samrahText)
                 }
             }
             if let timer {
@@ -100,48 +78,50 @@ struct GameTopBar: View {
             }
         }
         .environment(\.layoutDirection, .leftToRight) // المغادرة يسار والجولة يمين زي التصميم
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .padding(.horizontal, 26)
+        .padding(.vertical, 16)
     }
 }
 
 // MARK: - شاشة بكرت تحت (أغلب شاشات الليل)
 
-struct PanelScreen<Content: View, Buttons: View>: View {
+struct GamePanelScreen<Content: View, Buttons: View>: View {
     let artName: String
     let fallbackSymbol: String
-    var artSize: CGFloat = 70
+    var artSize: CGFloat = 100
     var round: Int? = nil
     var timer: (text: String, seconds: Int)? = nil
     let onLeave: () -> Void
     @ViewBuilder let content: () -> Content
     @ViewBuilder let buttons: () -> Buttons
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        ZStack {
-            SamrahTheme.background.ignoresSafeArea()
-            VStack(spacing: 0) {
-                GameTopBar(round: round, timer: timer, onLeave: onLeave)
-                if !artName.isEmpty && artSize > 0 {
+        PanelScreen {
+            ZStack(alignment: .top) {
+                // Hidden with very large text to leave room for the button
+                if !artName.isEmpty && !typeSize.isAccessibilitySize {
                     ArtImage(name: artName, fallbackSymbol: fallbackSymbol, size: artSize)
-                        .padding(.vertical, 20)
-                } else {
-                    Spacer().frame(height: 40)
+                        .padding(.top, 45)
+                        .padding(.bottom, 30)
                 }
-                VStack(spacing: 16) {
-                    content()
-                    Spacer(minLength: 12)
-                    VStack(spacing: 10) { buttons() }
+                GameTopBar(round: round, timer: timer, onLeave: onLeave)
+            }
+            .frame(minHeight: 162, alignment: .top)
+        } content: {
+            VStack(spacing: 12) {
+                // Scrolls only when the text gets too large to fit
+                ScrollView {
+                    VStack(spacing: 16) {
+                        content()
+                    }
+                    .padding(.top, 12)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 28)
-                .padding(.bottom, 24)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
-                        .fill(SamrahTheme.panel)
-                        .ignoresSafeArea(edges: .bottom)
-                )
+                .scrollBounceBehavior(.basedOnSize)
+
+                buttons()
             }
         }
     }
@@ -152,28 +132,46 @@ struct PanelScreen<Content: View, Buttons: View>: View {
 struct CardScreen<Content: View>: View {
     let artName: String
     let fallbackSymbol: String
+    // The house sits directly on the card
+    var artTouchesCard = false
     let buttonTitle: String
     let onButton: () -> Void
     let onLeave: () -> Void
     @ViewBuilder let content: () -> Content
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
-        ZStack {
-            SamrahTheme.background.ignoresSafeArea()
-            VStack(spacing: 0) {
+        VStack(spacing: 0) {
+            ZStack(alignment: .top) {
+                // Hidden with very large text to leave room for the button
+                if !typeSize.isAccessibilitySize {
+                    ArtImage(name: artName,
+                             fallbackSymbol: fallbackSymbol,
+                             size: artTouchesCard ? 119 : 100)
+                        .padding(.top, artTouchesCard ? 92 : 54)
+                        .padding(.bottom, artTouchesCard ? 0 : 54)
+                }
                 GameTopBar(onLeave: onLeave)
-                ArtImage(name: artName, fallbackSymbol: fallbackSymbol)
-                    .padding(.vertical, 20)
-                VStack(spacing: 16) {
+            }
+
+            // Scrolls only when the text gets too large to fit
+            ScrollView {
+                VStack(spacing: 24) {
                     content()
                     GameButton(title: buttonTitle, action: onButton)
                         .padding(.top, 8)
                 }
-                .padding(20)
-                .background(RoundedRectangle(cornerRadius: 24).fill(SamrahTheme.panel))
-                .padding(.horizontal, 16)
-                Spacer()
+                .padding(.horizontal, 25)
+                .padding(.vertical, 32)
+                .frame(maxWidth: .infinity)
+                .background(Color.samrahPanel, in: .rect(cornerRadius: 40))
+                .padding(.horizontal, 11)
             }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+        .background {
+            Color.samrahBackground.ignoresSafeArea()
         }
     }
 }
@@ -184,8 +182,8 @@ struct ScreenTitle: View {
     let text: String
     var body: some View {
         Text(text)
-            .font(.system(size: 20, weight: .bold))
-            .foregroundStyle(SamrahTheme.textPrimary)
+            .font(.samrahTitle)
+            .foregroundStyle(Color.samrahText)
             .multilineTextAlignment(.center)
             .accessibilityAddTraits(.isHeader)
     }
@@ -195,8 +193,8 @@ struct ScreenBody: View {
     let text: String
     var body: some View {
         Text(text)
-            .font(.system(size: 14))
-            .foregroundStyle(SamrahTheme.textSecondary)
+            .font(.samrahBody)
+            .foregroundStyle(Color.samrahSecondaryText)
             .multilineTextAlignment(.center)
             .lineSpacing(4)
             .fixedSize(horizontal: false, vertical: true)

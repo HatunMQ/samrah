@@ -40,7 +40,7 @@ final class NarratorPlayer {
     /// يشغّل صوت الراوي. لو فيه صوت شغّال يوقفه ويشغّل الجديد.
     /// يرجّع مدة الصوت بالثواني (صفر لو الملف مو موجود).
     @discardableResult
-    func play(_ key: AudioKey) -> TimeInterval {
+    func play(_ key: AudioKey, muted: Bool = false) -> TimeInterval {
         lastKey = key
         guard let url = url(for: key) else {
             print("🔇 صوت الراوي مو موجود بعد: \(key.fileName)")
@@ -51,6 +51,7 @@ final class NarratorPlayer {
             try AVAudioSession.sharedInstance().setActive(true)
             player?.stop()
             player = try AVAudioPlayer(contentsOf: url)
+            player?.volume = muted ? 0 : 1
             player?.prepareToPlay()
             player?.play()
             return player?.duration ?? 0

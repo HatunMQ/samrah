@@ -13,4 +13,5 @@ nonisolated enum SessionMessage: Codable, Sendable {
     case join(SessionPlayer)        // Player to host: let me in
     case players([SessionPlayer])   // Host to everyone: the current list
     case startGame                  // Host to everyone: the game starts now
+    case game(GameMessage)          // Anything that happens inside the game
 }

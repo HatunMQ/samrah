@@ -23,6 +23,16 @@ final class SessionNetwork {
     @ObservationIgnored private var networkTask: Task<Void, Never>?
     // Used by the host only: one connection for each player
     @ObservationIgnored private var connections: [UUID: Connection] = [:]
+    // Used by players only: the connection to the host
+    @ObservationIgnored private var hostConnection: Connection?
+    // The last message in line, so messages always leave in order
+    @ObservationIgnored private var lastSend: Task<Void, Never>?
+
+    // The game listens to these
+    @ObservationIgnored var onHostStart: (() -> Void)?
+    @ObservationIgnored var onMessageFromHost: ((GameMessage) -> Void)?
+    @ObservationIgnored var onMessageFromPlayer: ((GameMessage, String) -> Void)?
+    @ObservationIgnored var onPlayerLeft: ((String) -> Void)?
 
     // Must match "Bonjour services" in the Info tab
     nonisolated private static let serviceType = "_samrah._tcp"
@@ -38,9 +48,10 @@ final class SessionNetwork {
     }
 
     func startGame() {
-        guard isHost else { return }
+        guard isHost, !hasStarted else { return }
         hasStarted = true
-        Task { await sendToAll(.startGame) }
+        send(.startGame, on: Array(connections.values))
+        onHostStart?()
     }
 
     // Announces the session with its code, and handles every player who connects
@@ -71,12 +82,19 @@ final class SessionNetwork {
 
         do {
             for try await (message, _) in connection.messages {
-                if case .join(let player) = message, !hasStarted {
+                switch message {
+                case .join(let player) where !hasStarted:
                     playerID = player.id
                     connections[player.id] = connection
                     players.removeAll { $0.id == player.id }
                     players.append(player)
-                    await sendToAll(.players(players))
+                    sendPlayersToAll()
+                case .game(let gameMessage):
+                    if let playerID {
+                        onMessageFromPlayer?(gameMessage, playerID.uuidString)
+                    }
+                default:
+                    break
                 }
             }
         } catch {
@@ -87,13 +105,22 @@ final class SessionNetwork {
         if let playerID, connections[playerID]?.id == connection.id {
             connections[playerID] = nil
             players.removeAll { $0.id == playerID }
-            await sendToAll(.players(players))
+            sendPlayersToAll()
+            onPlayerLeft?(playerID.uuidString)
         }
     }
 
-    private func sendToAll(_ message: SessionMessage) async {
-        for connection in connections.values {
-            try? await connection.send(message)
+    private func sendPlayersToAll() {
+        send(.players(players), on: Array(connections.values))
+    }
+
+    // Host to chosen players. The host's own phone gets it without the network.
+    func send(_ message: GameMessage, to playerIDs: [String]) {
+        let targets = connections.filter { playerIDs.contains($0.key.uuidString) }
+        send(.game(message), on: Array(targets.values))
+
+        if playerIDs.contains(myID.uuidString) {
+            onMessageFromHost?(message)
         }
     }
 
@@ -110,6 +137,7 @@ final class SessionNetwork {
             to: endpoint,
             using: .parameters { Self.makeStack() }.peerToPeerIncluded(true)
         )
+        hostConnection = connection
         networkTask = Task { await listenToHost(on: connection) }
 
         // Waits up to 5 seconds for the host's reply
@@ -132,6 +160,8 @@ final class SessionNetwork {
                     players = list
                 case .startGame:
                     hasStarted = true
+                case .game(let gameMessage):
+                    onMessageFromHost?(gameMessage)
                 case .join:
                     break
                 }
@@ -143,6 +173,15 @@ final class SessionNetwork {
         // The host left or the connection was lost
         if !Task.isCancelled {
             hasEnded = true
+        }
+    }
+
+    // Player to host. On the host's own phone it goes straight to the game.
+    func sendToHost(_ message: GameMessage) {
+        if isHost {
+            onMessageFromPlayer?(message, myID.uuidString)
+        } else if let hostConnection {
+            send(.game(message), on: [hostConnection])
         }
     }
 
@@ -182,10 +221,24 @@ final class SessionNetwork {
 
     // MARK: - Shared
 
+    // Each message waits for the one before it, so they arrive in order
+    private func send(_ message: SessionMessage, on targets: [Connection]) {
+        let previous = lastSend
+        lastSend = Task {
+            await previous?.value
+            for connection in targets {
+                try? await connection.send(message)
+            }
+        }
+    }
+
     // Closes every connection and resets the session
     func leave() {
         networkTask?.cancel()
         networkTask = nil
+        lastSend?.cancel()
+        lastSend = nil
+        hostConnection = nil
         connections = [:]
         players = []
         code = ""

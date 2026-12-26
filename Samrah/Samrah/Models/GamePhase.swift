@@ -12,6 +12,7 @@ enum GamePhase: String, Codable {
     case storyIntro                 // سرد القصة: يا أهل الحارة
     case rolePrivateMessage         // عندك رسالة خاصة (قبل سماع الدور)
     case roleReveal                 // كشف الدور
+    case roleWaiting                // ننتظر الباقين يفهمون أدوارهم
     case nightStart                 // حلّ الليل
     case gangWake                   // جاء دور العصابة
     case gangPrivateMessage         // عندك رسالة خاصة (للعصابة)

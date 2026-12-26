@@ -5,16 +5,7 @@
 //  عقل المضيف: يشتغل على جوال اللي سوّى الجلسة بس.
 //  يوزّع الأدوار، ويحسب اتفاق العصابة، ويشغّل العداد، ويرسل النتايج.
 //  المضيف نفسه يلعب عادي ولا يشوف أدوار غيره (الشاشات ما تعرض إلا دوره).
-//
-//  👩‍💻 للمياء، طريقة الربط:
-//  1) بعد "ابدأ اللعبة" في "اكتملت اللمّة":
-//       let host = GameHostEngine(players: playersInLobby) { message, toPlayerIDs in
-//           // أرسلي message.encoded() لكل لاعب في toPlayerIDs
-//           // (لو المضيف نفسه منهم، وصّليها لجلسته محلياً بدون شبكة)
-//       }
-//       host.startGame()
-//  2) كل ما توصل المضيف رسالة من لاعب:
-//       host.handle(message, from: playerID)
+//  الربط مع الشبكة موجود في NetworkGameSession.swift
 //
 
 import Foundation
@@ -32,16 +23,25 @@ final class GameHostEngine {
     private var gangRoundRunning = false
     private var timerTask: Task<Void, Never>?
 
+    // Players still in the game, and who understood their role
+    private var activeIDs: Set<String>
+    private var readyIDs: Set<String> = []
+    private var nightHasStarted = false
+
     init(players: [Player],
          gangChooseDuration: Int = 30,
          send: @escaping (GameMessage, [String]) -> Void) {
         self.players = players
         self.gangChooseDuration = gangChooseDuration
         self.send = send
+        self.activeIDs = Set(players.map(\.id))
     }
 
+    /// Gang members who are still in the game
     var gangIDs: [String] {
-        assignments.filter { $0.role == .gang }.map(\.playerID)
+        assignments
+            .filter { $0.role == .gang && activeIDs.contains($0.playerID) }
+            .map(\.playerID)
     }
 
     // MARK: - بداية اللعبة
@@ -58,7 +58,12 @@ final class GameHostEngine {
 
     func handle(_ message: GameMessage, from playerID: String) {
         switch message {
+        case .roleUnderstood:
+            readyIDs.insert(playerID)
+            startNightIfEveryoneIsReady()
         case .gangRoundStarted:
+            // Only a gang member can start the round
+            guard gangIDs.contains(playerID) else { return }
             startGangRoundIfNeeded()
         case .gangChoice(let choice):
             // نتأكد إن الرسالة جاية من صاحبها فعلاً
@@ -67,6 +72,21 @@ final class GameHostEngine {
         default:
             break // الرسايل الثانية يرسلها المضيف، ما يستقبلها
         }
+    }
+
+    /// Stops waiting for a player who left or lost connection
+    func playerLeft(_ playerID: String) {
+        activeIDs.remove(playerID)
+        startNightIfEveryoneIsReady()
+    }
+
+    // MARK: - بداية الليل
+
+    /// All phones start the night together, once everyone understood their role
+    private func startNightIfEveryoneIsReady() {
+        guard !nightHasStarted, activeIDs.isSubset(of: readyIDs) else { return }
+        nightHasStarted = true
+        send(.nightStarted, Array(activeIDs))
     }
 
     // MARK: - اتفاق العصابة

@@ -16,6 +16,7 @@ struct RoleRevealView: View {
         CardScreen(
             artName: info.artName,
             fallbackSymbol: info.fallbackSymbol,
+            artTouchesCard: store.myRole == .citizen,
             buttonTitle: "فهمت دوري",
             onButton: { store.roleUnderstood() },
             onLeave: onLeave
@@ -38,8 +39,13 @@ struct RoleInfo {
         switch role {
         case .gang:
             title = "أنت من العصابة"
-            let names = partners.map(\.name).joined(separator: " و")
-            lines = ["اتفق مع ربعك على لاعب كل ليلة", "ربعك \(names)"]
+            if partners.isEmpty {
+                // Small games have only one gang member
+                lines = ["اختار لاعب كل ليلة", "أنت لحالك في العصابة"]
+            } else {
+                let names = partners.map(\.name).joined(separator: " و")
+                lines = ["اتفق مع ربعك على لاعب كل ليلة", "ربعك \(names)"]
+            }
             artName = "role_gang_mask"
             fallbackSymbol = "theatermasks.fill"
         case .guardian:

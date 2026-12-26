@@ -11,8 +11,7 @@ import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        // Temporary: opens the lobby directly for testing
-        LobbyFlowView(onHome: { }, onStartGame: { })
+        LobbyFlowView(onHome: { })
             .environment(\.layoutDirection, .rightToLeft)
     }
 }
