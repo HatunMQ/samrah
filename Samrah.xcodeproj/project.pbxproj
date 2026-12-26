@@ -1,0 +1,378 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		9190E78030DFB6E20000E1E1 /* SamrahActionStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E77F30DFB6DB0000E1E1 /* SamrahActionStyle.swift */; };
+		9190E78230DFB85F0000E1E1 /* SettingsViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E78130DFB85C0000E1E1 /* SettingsViewModel.swift */; };
+		9190E78430DFB87F0000E1E1 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9190E78330DFB87D0000E1E1 /* SettingsView.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAA11 /* SamrahApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA10 /* SamrahApp.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAA13 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA12 /* ProfileStore.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAA16 /* SamrahViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA15 /* SamrahViewModel.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAA19 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA18 /* Components.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAA1B /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA1A /* HomeView.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAA1D /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA1C /* ProfileView.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAA1F /* SplashView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA1E /* SplashView.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAA21 /* WelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAA20 /* WelcomeView.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAAA3 /* Player.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA2 /* Player.swift */; };
+		AAAAAAAAAAAAAAAAAAAAAAA6 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA5 /* Assets.xcassets */; };
+		AAAAAAAAAAAAAAAAAAAAAAA8 /* LaunchArt.png in Resources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA7 /* LaunchArt.png */; };
+		AAAAAAAAAAAAAAAAAAAAAAAA /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAA9 /* PrivacyInfo.xcprivacy */; };
+		AAAAAAAAAAAAAAAAAAAAAAAC /* Sound in Resources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAAB /* Sound */; };
+		AAAAAAAAAAAAAAAAAAAAAAAE /* Splash.html in Resources */ = {isa = PBXBuildFile; fileRef = AAAAAAAAAAAAAAAAAAAAAAAD /* Splash.html */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		9190E77F30DFB6DB0000E1E1 /* SamrahActionStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamrahActionStyle.swift; sourceTree = "<group>"; };
+		9190E78130DFB85C0000E1E1 /* SettingsViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsViewModel.swift; sourceTree = "<group>"; };
+		9190E78330DFB87D0000E1E1 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA10 /* SamrahApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamrahApp.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA12 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA15 /* SamrahViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SamrahViewModel.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA18 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA1A /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA1C /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA1E /* SplashView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashView.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAA20 /* WelcomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeView.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA1 /* Samrah.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Samrah.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AAAAAAAAAAAAAAAAAAAAAAA2 /* Player.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Player.swift; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA5 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA7 /* LaunchArt.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = LaunchArt.png; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAA9 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAAB /* Sound */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Sound; sourceTree = "<group>"; };
+		AAAAAAAAAAAAAAAAAAAAAAAD /* Splash.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Splash.html; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		AAAAAAAAAAAAAAAAAAAAAA27 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		AAAAAAAAAAAAAAAAAAAAAA14 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				AAAAAAAAAAAAAAAAAAAAAA12 /* ProfileStore.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA17 /* ViewModels */ = {
+			isa = PBXGroup;
+			children = (
+				9190E78130DFB85C0000E1E1 /* SettingsViewModel.swift */,
+				AAAAAAAAAAAAAAAAAAAAAA15 /* SamrahViewModel.swift */,
+			);
+			path = ViewModels;
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA22 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				9190E78330DFB87D0000E1E1 /* SettingsView.swift */,
+				9190E77F30DFB6DB0000E1E1 /* SamrahActionStyle.swift */,
+				AAAAAAAAAAAAAAAAAAAAAA18 /* Components.swift */,
+				AAAAAAAAAAAAAAAAAAAAAA1A /* HomeView.swift */,
+				AAAAAAAAAAAAAAAAAAAAAA1C /* ProfileView.swift */,
+				AAAAAAAAAAAAAAAAAAAAAA1E /* SplashView.swift */,
+				AAAAAAAAAAAAAAAAAAAAAA20 /* WelcomeView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA23 /* Samrah */ = {
+			isa = PBXGroup;
+			children = (
+				AAAAAAAAAAAAAAAAAAAAAAA4 /* Models */,
+				AAAAAAAAAAAAAAAAAAAAAAAF /* Resources */,
+				AAAAAAAAAAAAAAAAAAAAAA10 /* SamrahApp.swift */,
+				AAAAAAAAAAAAAAAAAAAAAA14 /* Services */,
+				AAAAAAAAAAAAAAAAAAAAAA17 /* ViewModels */,
+				AAAAAAAAAAAAAAAAAAAAAA22 /* Views */,
+			);
+			path = Samrah;
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA24 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				AAAAAAAAAAAAAAAAAAAAAAA1 /* Samrah.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAA25 = {
+			isa = PBXGroup;
+			children = (
+				AAAAAAAAAAAAAAAAAAAAAA23 /* Samrah */,
+				AAAAAAAAAAAAAAAAAAAAAA24 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAAA4 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				AAAAAAAAAAAAAAAAAAAAAAA2 /* Player.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		AAAAAAAAAAAAAAAAAAAAAAAF /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AAAAAAAAAAAAAAAAAAAAAAA5 /* Assets.xcassets */,
+				AAAAAAAAAAAAAAAAAAAAAAA7 /* LaunchArt.png */,
+				AAAAAAAAAAAAAAAAAAAAAAA9 /* PrivacyInfo.xcprivacy */,
+				AAAAAAAAAAAAAAAAAAAAAAAB /* Sound */,
+				AAAAAAAAAAAAAAAAAAAAAAAD /* Splash.html */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		AAAAAAAAAAAAAAAAAAAAAA2C /* Samrah */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAA2B /* Build configuration list for PBXNativeTarget "Samrah" */;
+			buildPhases = (
+				AAAAAAAAAAAAAAAAAAAAAA26 /* Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA27 /* Frameworks */,
+				AAAAAAAAAAAAAAAAAAAAAA28 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Samrah;
+			productName = Samrah;
+			productReference = AAAAAAAAAAAAAAAAAAAAAAA1 /* Samrah.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		AAAAAAAAAAAAAAAAAAAAAA30 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2730;
+			};
+			buildConfigurationList = AAAAAAAAAAAAAAAAAAAAAA2F /* Build configuration list for PBXProject "Samrah" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ar;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ar,
+				en,
+				Base,
+			);
+			mainGroup = AAAAAAAAAAAAAAAAAAAAAA25;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AAAAAAAAAAAAAAAAAAAAAA2C /* Samrah */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AAAAAAAAAAAAAAAAAAAAAA28 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAAAAAAAAAAAAAAAAAAAAAA6 /* Assets.xcassets in Resources */,
+				AAAAAAAAAAAAAAAAAAAAAAA8 /* LaunchArt.png in Resources */,
+				AAAAAAAAAAAAAAAAAAAAAAAA /* PrivacyInfo.xcprivacy in Resources */,
+				AAAAAAAAAAAAAAAAAAAAAAAC /* Sound in Resources */,
+				AAAAAAAAAAAAAAAAAAAAAAAE /* Splash.html in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AAAAAAAAAAAAAAAAAAAAAA26 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AAAAAAAAAAAAAAAAAAAAAAA3 /* Player.swift in Sources */,
+				9190E78030DFB6E20000E1E1 /* SamrahActionStyle.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA11 /* SamrahApp.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA13 /* ProfileStore.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA16 /* SamrahViewModel.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA19 /* Components.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA1B /* HomeView.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA1D /* ProfileView.swift in Sources */,
+				9190E78230DFB85F0000E1E1 /* SettingsViewModel.swift in Sources */,
+				9190E78430DFB87F0000E1E1 /* SettingsView.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA1F /* SplashView.swift in Sources */,
+				AAAAAAAAAAAAAAAAAAAAAA21 /* WelcomeView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		AAAAAAAAAAAAAAAAAAAAAA29 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.samrah;
+				PRODUCT_NAME = Samrah;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA2A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.samrah;
+				PRODUCT_NAME = Samrah;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA2D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA2E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AAAAAAAAAAAAAAAAAAAAAA2B /* Build configuration list for PBXNativeTarget "Samrah" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAAAAAAAAAAAAAAAAAAAAA29 /* Debug */,
+				AAAAAAAAAAAAAAAAAAAAAA2A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AAAAAAAAAAAAAAAAAAAAAA2F /* Build configuration list for PBXProject "Samrah" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AAAAAAAAAAAAAAAAAAAAAA2D /* Debug */,
+				AAAAAAAAAAAAAAAAAAAAAA2E /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = AAAAAAAAAAAAAAAAAAAAAA30 /* Project object */;
+}
