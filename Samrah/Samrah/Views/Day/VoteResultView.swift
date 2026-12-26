@@ -17,12 +17,12 @@ struct VoteResultView: View {
     private let pill = Color(red: 0.28, green: 0.28, blue: 0.47)
 
     private var title: String {
-        if let outName { return "\(outName) طلع من اللعبة" }
+        if let outName { return "أهل الحارة طلّعوا \(outName)" }
         return "ما أحد طلع"
     }
 
     private var message: String {
-        outName == nil ? "تعادلت الأصوات مرّة ثانية" : "دوره يبقى سر لين تنتهي اللعبة"
+        outName == nil ? "تعادلت الأصوات مرّة ثانية" : "ماراح نكشف الدور إلا في النهاية"
     }
 
     var body: some View {
@@ -42,7 +42,7 @@ struct VoteResultView: View {
             }
             .padding(.horizontal, 24)
 
-            Image("moon")
+            Image(outName == nil ? "moon" : "people")
                 .resizable()
                 .scaledToFit()
                 .frame(width: 100, height: 90)
@@ -52,6 +52,7 @@ struct VoteResultView: View {
                 Text(title)
                     .font(.title2.bold())
                     .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Text(message)
@@ -74,12 +75,17 @@ struct VoteResultView: View {
         .background(background.ignoresSafeArea())
         .environment(\.layoutDirection, .rightToLeft)
         .onAppear {
-            narrator.play(outName == nil ? "tie" : nil, fallback: "\(title). \(message)")
+            narrator.play(outName == nil ? "tie" : "voted_out",
+                          fallback: "\(title). \(message)")
         }
         .onDisappear { narrator.stop() }
     }
 }
 
-#Preview {
+#Preview("أحد طلع") {
+    VoteResultView(outName: "نورة")
+}
+
+#Preview("تعادل") {
     VoteResultView()
 }
