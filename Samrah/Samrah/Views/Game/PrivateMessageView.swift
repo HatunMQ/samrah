@@ -9,7 +9,6 @@
 import SwiftUI
 
 struct PrivateMessageView: View {
-    @Environment(GameStore.self) private var store
     var round: Int? = nil
     let lines: [String]
     let onReady: () -> Void
@@ -27,7 +26,6 @@ struct PrivateMessageView: View {
             ForEach(lines, id: \.self) { ScreenBody(text: $0) }
         } buttons: {
             GameButton(title: "جاهز، اسمع الرسالة", action: onReady)
-            GameButton(title: "اختبر الصوت أول", style: .secondary) { store.testSound() }
         }
     }
 }

@@ -13,7 +13,7 @@ import UIKit
 @Observable
 final class GameStore {
 
-    /// Change to true if several phones narrating together sound like an echo
+    /// The room hears Fahd from the host's phone only. Change to false to hear him from every phone.
     private static let onlyHostNarrates = false
 
     // MARK: - الحالة
@@ -39,6 +39,10 @@ final class GameStore {
     /// Players who are out of the game
     private(set) var outIDs: Set<String> = []
     private(set) var nightResult: NightResult = .nobodyChosen
+    /// I want to vote before the discussion time is up
+    private(set) var hasSkipped = false
+    private(set) var skipCount = 0
+    private(set) var skipTotal = 0
     private(set) var candidates: [Player] = []
     private(set) var isRevote = false
     private(set) var votingIsOver = false
@@ -48,7 +52,8 @@ final class GameStore {
 
     // نهاية اللعبة
     private(set) var winner: Role = .citizen
-    private(set) var finalRoles: [String: Role] = [:]
+    private(set) var finalPlayers: [FinalPlayer] = []
+    var canPlayAgain: Bool { allPlayers.count >= RoleRules.minPlayers }
 
     // MARK: - الاتصال
 
@@ -114,22 +119,29 @@ final class GameStore {
         case .showNightResult:
             go(to: .nightResult)
         case .discussionStarted:
+            hasSkipped = false
+            skipCount = 0
             let duration = go(to: .discussion)
             startTimer(seconds: GameTimes.discussion, after: duration)
+        case .discussionSkips(let count, let total):
+            skipCount = count
+            skipTotal = total
+            if count > 0 { announce(skipText) }
         case .votingStarted(let candidateIDs, let isRevote):
             beginVoting(between: candidateIDs, isRevote: isRevote)
         case .votingEnded:
             endVoting()
         case .voteEnded(let result):
             voteResultArrived(result)
-        case .gameEnded(let winner, let roles):
+        case .gameEnded(let winner, let players):
+            stopTimer()
             self.winner = winner
-            finalRoles = roles
+            finalPlayers = players
             go(to: .gameOver)
         case .gameRestarted:
             restart()
         case .roleAssignment, .roleUnderstood, .ready, .gangRoundStarted,
-             .gangChoice, .guardianChoice, .trackerChoice, .vote:
+             .gangChoice, .guardianChoice, .trackerChoice, .skipDiscussion, .vote:
             break // Not for this screen
         }
     }
@@ -154,11 +166,6 @@ final class GameStore {
     // عندك رسالة خاصة ← جاهز، اسمع الرسالة
     func listenToRole() {
         go(to: .roleReveal)
-    }
-
-    // اختبر الصوت أول
-    func testSound() {
-        NarratorPlayer.shared.play(.soundTest)
     }
 
     // فهمت دوري ← ننتظر الباقين
@@ -199,6 +206,24 @@ final class GameStore {
     // إعادة النداء
     func replayNarration() {
         NarratorPlayer.shared.replay()
+    }
+
+    // إيقاف الصوت
+    func stopNarration() {
+        NarratorPlayer.shared.silence()
+    }
+
+    var isNarratorPlaying: Bool { NarratorPlayer.shared.isPlaying }
+
+    /// This phone has a public sound the player can play or stop now
+    var canControlNarrator: Bool {
+        NarratorPlayer.shared.canReplay && (!isNarratorPlaying || canStopNarrator)
+    }
+
+    // The whole room depends on the host's phone for these calls
+    private var canStopNarrator: Bool {
+        guard session.isHost, !NarratorPlayer.shared.usesHeadphones else { return true }
+        return ![.nightStart, .gangWake, .guardianWake, .trackerWake, .voteChoose, .voteDone].contains(phase)
     }
 
     func select(_ player: Player) {
@@ -345,6 +370,19 @@ final class GameStore {
         session.sendToHost(.ready)
     }
 
+    // MARK: - النقاش
+
+    // تجاوز النقاش
+    /// The vote starts once more than half of the players press it
+    func skipDiscussion() {
+        hasSkipped = true
+        session.sendToHost(.skipDiscussion)
+    }
+
+    var skipText: String {
+        "\(skipCount.arabicDigits) من \(skipTotal.arabicDigits) يبون يبدأ التصويت"
+    }
+
     // MARK: - التصويت
 
     private func beginVoting(between candidateIDs: [String], isRevote: Bool) {
@@ -355,9 +393,14 @@ final class GameStore {
         // I can't vote for myself
         candidates = choosablePlayers.filter { candidateIDs.contains($0.id) }
 
-        // Players who are out wait for the result
-        let duration = go(to: isOut ? .voteDone : .voteChoose)
-        if !isOut { startTimer(seconds: GameTimes.vote, after: duration) }
+        if isOut {
+            // Players who are out wait for the result. The host's phone still tells the room.
+            go(to: .voteDone)
+            narrateToRoom(isRevote ? .voteAgain : .voting)
+        } else {
+            let duration = go(to: .voteChoose)
+            startTimer(seconds: GameTimes.vote, after: duration)
+        }
     }
 
     func confirmVote() {
@@ -430,7 +473,7 @@ final class GameStore {
 
     // MARK: - الصوت و VoiceOver
 
-    /// Public narration: the whole room hears it
+    /// Public narration: the room hears it from the host. Other players can turn it on themselves.
     @discardableResult
     private func narrateToRoom(_ key: AudioKey) -> TimeInterval {
         let isMuted = Self.onlyHostNarrates && !session.isHost
@@ -442,7 +485,7 @@ final class GameStore {
         let narrator = NarratorPlayer.shared
         switch phase {
         case .storyIntro:          return narrateToRoom(.storyIntro)
-        case .rolePrivateMessage:  return narrator.play(.privateMessage)
+        case .rolePrivateMessage:  return narrateToRoom(.privateMessage)
         case .roleReveal:          return narrator.play(roleAudio)
         case .nightStart:          return narrateToRoom(round == 1 ? .nightFirst : .nightStart)
         case .gangWake:            return narrateToRoom(.gangWake)
@@ -465,9 +508,11 @@ final class GameStore {
             case .nobodyVoted:     return narrateToRoom(.noOneOut)
             }
         case .gameOver:            return narrateToRoom(winner == .gang ? .gangWins : .citizensWin)
+        // Fahd may still be telling the room to vote
+        case .voteDone:            return 0
         // Silent screens. Stops any secret audio that is still playing.
         case .roleWaiting, .gangPrivateMessage, .gangWaiting, .gangAgreed, .gangTimeUp,
-             .guardianChoose, .guardianDone, .trackerChoose, .voteDone, .voteTimeUp:
+             .guardianChoose, .guardianDone, .trackerChoose, .voteTimeUp:
             narrator.stop()
             return 0
         }

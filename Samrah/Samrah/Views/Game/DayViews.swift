@@ -76,7 +76,11 @@ struct NightResultView: View {
     @Environment(GameStore.self) private var store
     let onLeave: () -> Void
 
+    // The gang chose me tonight
+    private var iAmOut: Bool { store.nightResult == .playerOut(playerID: store.me.id) }
+
     private var title: String {
+        if iAmOut { return "طلعت من اللعبة" }
         if case .playerOut(let playerID) = store.nightResult {
             return "\(store.name(of: playerID)) طلع الليلة"
         }
@@ -84,6 +88,7 @@ struct NightResultView: View {
     }
 
     private var subtitle: String {
+        if iAmOut { return "العصابة اختارتك الليلة، تابع معهم بصمت ولا تكشف دورك" }
         switch store.nightResult {
         case .playerOut:    return "دوره يبقى سر لين تنتهي اللعبة"
         case .protected:    return "حارس الحارة حمى اللاعب المستهدف"
@@ -122,9 +127,23 @@ struct DiscussionView: View {
         ) {
             ScreenTitle(text: "وش سمعتوا؟")
             Spacer().frame(height: 24)
-            ScreenBody(text: "عندكم دقيقتين للنقاش كل واحد يقول مين يشك بالثاني وليه")
+            if store.isOut {
+                ScreenBody(text: "أنت طلعت من اللعبة، اسمع نقاشهم بصمت ولا تكشف دورك")
+            } else {
+                ScreenBody(text: "عندكم دقيقتين للنقاش كل واحد يقول مين يشك بالثاني وليه")
+                ScreenBody(text: "خلصتوا قبل الوقت؟ اضغطوا تجاوز النقاش")
+            }
+            if store.skipCount > 0 {
+                ScreenBody(text: store.skipText)
+            }
         } buttons: {
-            GameButton(title: "إعادة التعليمات") { store.replayNarration() }
+            // Players who are out can't skip
+            if !store.isOut {
+                GameButton(title: store.hasSkipped ? ContinueButton.waitingTitle : "تجاوز النقاش",
+                           isEnabled: !store.hasSkipped) {
+                    store.skipDiscussion()
+                }
+            }
         }
     }
 }
@@ -188,7 +207,11 @@ struct VoteResultView: View {
     @Environment(GameStore.self) private var store
     let onLeave: () -> Void
 
+    // The others voted me out
+    private var iAmOut: Bool { store.voteResult == .playerOut(playerID: store.me.id) }
+
     private var title: String {
+        if iAmOut { return "أهل الحارة طلّعوك" }
         if case .playerOut(let playerID) = store.voteResult {
             return "أهل الحارة طلّعوا \(store.name(of: playerID))"
         }
@@ -196,6 +219,7 @@ struct VoteResultView: View {
     }
 
     private var message: String {
+        if iAmOut { return "طلعت من اللعبة، تابع معهم بصمت ولا تكشف دورك" }
         switch store.voteResult {
         case .playerOut:   return "ماراح نكشف الدور إلا في النهاية"
         case .tie:         return "تعادلت الأصوات مرّة ثانية"
@@ -247,10 +271,10 @@ struct GameOverView: View {
     // MARK: - Players and their roles
 
     private var cards: [PlayerCardItem] {
-        store.allPlayers.map { player in
-            PlayerCardItem(name: player.name,
-                           avatar: player.avatar,
-                           subtitle: store.finalRoles[player.id].map(roleName))
+        store.finalPlayers.map { item in
+            PlayerCardItem(name: item.player.name,
+                           avatar: item.player.avatar,
+                           subtitle: roleName(item.role))
         }
     }
 
@@ -291,7 +315,11 @@ struct GameOverView: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
 
-                ContinueButton(title: "نلعب مرّة ثانية")
+                if store.canPlayAgain {
+                    ContinueButton(title: "نلعب مرّة ثانية")
+                } else {
+                    ScreenBody(text: "تحتاجون \(RoleRules.minPlayers.arabicDigits) لاعبين على الأقل عشان تلعبون مرّة ثانية")
+                }
                 GameButton(title: "الرئيسية", style: .secondary, action: onHome)
             }
         }
@@ -314,4 +342,3 @@ struct ContinueButton: View {
         }
     }
 }
-

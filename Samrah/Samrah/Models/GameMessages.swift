@@ -41,6 +41,12 @@ nonisolated enum GameTimes {
     static let vote = 20
 }
 
+/// One player and their role, shown when the game ends
+nonisolated struct FinalPlayer: Codable, Equatable {
+    let player: Player
+    let role: Role
+}
+
 /// How the night ended
 nonisolated enum NightResult: Codable, Equatable {
     case playerOut(playerID: String)
@@ -96,6 +102,10 @@ nonisolated enum GameMessage: Codable, Equatable {
 
     // Host to everyone: the discussion, then the vote
     case discussionStarted
+    // Player to host: I'm ready to vote before the time is up
+    case skipDiscussion
+    // Host to everyone: how many players want to skip
+    case discussionSkips(count: Int, total: Int)
     case votingStarted(candidateIDs: [String], isRevote: Bool)
     // Player to host
     case vote(targetID: String)
@@ -103,8 +113,8 @@ nonisolated enum GameMessage: Codable, Equatable {
     case votingEnded
     case voteEnded(VoteResult)
 
-    // Host to everyone: who won, and every player's role
-    case gameEnded(winner: Role, roles: [String: Role])
+    // Host to everyone: who won, and every player's role, even those who left
+    case gameEnded(winner: Role, players: [FinalPlayer])
     // Host to everyone: same players, new roles
     case gameRestarted
 }

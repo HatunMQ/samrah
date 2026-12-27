@@ -10,6 +10,7 @@
 //
 
 import AVFoundation
+import Observation
 
 enum AudioKey: String, CaseIterable {
     case storyIntro          = "intro_story"           // سرد القصة بداية الجولة
@@ -44,7 +45,7 @@ enum AudioKey: String, CaseIterable {
     /// Secret audio plays from the earpiece, so only the player hears it
     var isSecret: Bool {
         switch self {
-        case .soundTest, .roleGang, .roleGuardian, .roleTracker, .roleCitizen,
+        case .privateMessage, .soundTest, .roleGang, .roleGuardian, .roleTracker, .roleCitizen,
              .gangChooseFirst, .trackerRight, .trackerWrong:
             return true
         default:
@@ -53,36 +54,113 @@ enum AudioKey: String, CaseIterable {
     }
 }
 
+@Observable
 final class NarratorPlayer {
     static let shared = NarratorPlayer()
 
-    private var player: AVAudioPlayer?
-    private(set) var lastKey: AudioKey?
+    private(set) var isPlaying = false
+    /// True when this phone has a sound the player can stop or hear again
+    private(set) var canReplay = false
+
+    @ObservationIgnored private var player: AVAudioPlayer?
+    @ObservationIgnored private var finishTask: Task<Void, Never>?
+    @ObservationIgnored private let proximity = ProximityService()
     private let extensions = ["mp3", "m4a", "wav"]
 
     private init() {}
+
+    // MARK: - التشغيل
 
     /// يشغّل صوت الراوي. لو فيه صوت شغّال يوقفه ويشغّل الجديد.
     /// يرجّع مدة الصوت بالثواني (صفر لو الملف مو موجود).
     @discardableResult
     func play(_ key: AudioKey, muted: Bool = false) -> TimeInterval {
-        lastKey = key
-        player?.stop()
+        stop()
         guard let url = url(for: key) else {
             print("🔇 صوت الراوي مو موجود بعد: \(key.fileName)")
             return 0
         }
         do {
             try prepareSpeaker(for: key)
-            player = try AVAudioPlayer(contentsOf: url)
-            player?.volume = muted ? 0 : 1
-            player?.prepareToPlay()
-            player?.play()
-            return player?.duration ?? 0
+            let sound = try AVAudioPlayer(contentsOf: url)
+            // The settings turn off all of Fahd's voice, secrets too
+            guard SettingsStore().isOn(.narrator) else { return sound.duration }
+
+            sound.prepareToPlay()
+            player = sound
+
+            // Secrets wait for the ear, unless the player wears headphones
+            if key.isSecret && !usesHeadphones {
+                playAtEar()
+                return sound.duration
+            }
+
+            canReplay = !key.isSecret
+            // A muted phone stays silent until its player asks for the sound
+            if !muted || usesHeadphones { start(sound) }
+            return sound.duration
         } catch {
             print("⚠️ خطأ في تشغيل الصوت: \(error)")
             return 0
         }
+    }
+
+    private func start(_ sound: AVAudioPlayer) {
+        sound.play()
+        isPlaying = true
+        finishTask?.cancel()
+        finishTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(sound.duration))
+            if Task.isCancelled { return }
+            self?.isPlaying = false
+        }
+    }
+
+    /// إعادة الصوت من أوله
+    func replay() {
+        guard canReplay, let player else { return }
+        player.currentTime = 0
+        start(player)
+    }
+
+    /// Stops the sound, but it can still be replayed
+    func silence() {
+        finishTask?.cancel()
+        player?.pause()
+        isPlaying = false
+    }
+
+    /// Stops the sound and forgets it
+    func stop() {
+        silence()
+        player = nil
+        canReplay = false
+        proximity.stopMonitoring()
+    }
+
+    // MARK: - الصوت السري
+
+    /// Plays only while the phone is at the ear, and pauses when it moves away.
+    /// Raising it again continues the sound, or repeats it if it was finished.
+    private func playAtEar() {
+        proximity.onChange = { [weak self] isNear in
+            if isNear {
+                self?.player?.play()
+            } else {
+                self?.player?.pause()
+            }
+        }
+        proximity.startMonitoring()
+
+        // The phone may already be at the ear
+        if proximity.isNear { player?.play() }
+    }
+
+    // Only the player hears it, so it never echoes with the other phones
+    var usesHeadphones: Bool {
+        let headphones: [AVAudioSession.Port] = [.headphones, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE]
+        return AVAudioSession.sharedInstance().currentRoute.outputs
+            .contains { headphones.contains($0.portType) }
     }
 
     /// The earpiece for secrets, the loudspeaker for everything else
@@ -96,20 +174,13 @@ final class NarratorPlayer {
         try audioSession.setActive(true)
     }
 
+    // MARK: - الملفات
+
     /// Length of a sound without playing it. Zero if the file is missing.
     func duration(of key: AudioKey) -> TimeInterval {
         guard let url = url(for: key),
               let sound = try? AVAudioPlayer(contentsOf: url) else { return 0 }
         return sound.duration
-    }
-
-    /// إعادة النداء: يعيد آخر صوت انشغل
-    func replay() {
-        if let lastKey { play(lastKey) }
-    }
-
-    func stop() {
-        player?.stop()
     }
 
     private func url(for key: AudioKey) -> URL? {

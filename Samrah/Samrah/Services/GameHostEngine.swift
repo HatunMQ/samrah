@@ -22,6 +22,8 @@ final class GameHostEngine {
     private var assignments: [RoleAssignment] = []
     private var gameTask: Task<Void, Never>?
     private var round = 0
+    // False once someone wins
+    private var isRunning = false
 
     // Phones still connected, and players who are out of the game
     private var connectedIDs: Set<String>
@@ -37,6 +39,10 @@ final class GameHostEngine {
     private var lastProtectedID: String?
     private var currentTurn: Role?
     private var turnIsDone = false
+
+    // Players who want to vote before the discussion time is up
+    private var isDiscussing = false
+    private var skipIDs: Set<String> = []
 
     // Today's vote: voter to the player they chose
     private var candidateIDs: Set<String> = []
@@ -84,6 +90,8 @@ final class GameHostEngine {
         outIDs = []
         readyIDs = []
         lastProtectedID = nil
+        isDiscussing = false
+        isRunning = true
 
         assignments = RoleAssigner.assign(players.filter { connectedIDs.contains($0.id) })
         for assignment in assignments {
@@ -125,6 +133,10 @@ final class GameHostEngine {
             receiveProtection(of: targetID, from: playerID)
         case .trackerChoice(let targetID):
             receiveInspection(of: targetID, from: playerID)
+        case .skipDiscussion:
+            guard isDiscussing else { return }
+            skipIDs.insert(playerID)
+            sendSkips()
         case .vote(let targetID):
             guard candidateIDs.contains(targetID), targetID != playerID else { return }
             votes[playerID] = targetID
@@ -136,6 +148,17 @@ final class GameHostEngine {
     /// Stops waiting for a player who left or lost connection
     func playerLeft(_ playerID: String) {
         connectedIDs.remove(playerID)
+
+        // Ends right away if the game can't go on without them
+        if isRunning, winner != nil {
+            gameTask?.cancel()
+            endGameIfWon()
+            gameTask = Task { [weak self] in
+                await self?.playAgain()
+            }
+            return
+        }
+        if isDiscussing { sendSkips() }
         startIfEveryoneIsReady()
     }
 
@@ -160,15 +183,24 @@ final class GameHostEngine {
         outIDs = []
         readyIDs = []
         guard await wait(.infinity, until: {
-            connectedIDs.count > 1 && connectedIDs.isSubset(of: readyIDs)
+            connectedIDs.count >= RoleRules.minPlayers && connectedIDs.isSubset(of: readyIDs)
         }) else { return }
         startGame()
         sendToAll(.gameRestarted)
     }
+
+    @discardableResult
     private func endGameIfWon() -> Bool {
         guard let winner else { return false }
-        let roles = Dictionary(uniqueKeysWithValues: assignments.map { ($0.playerID, $0.role) })
-        sendToAll(.gameEnded(winner: winner, roles: roles))
+        isRunning = false
+        isDiscussing = false
+
+        // Everyone who played, even those who left
+        let finalPlayers = assignments.compactMap { assignment in
+            players.first { $0.id == assignment.playerID }
+                .map { FinalPlayer(player: $0, role: assignment.role) }
+        }
+        sendToAll(.gameEnded(winner: winner, players: finalPlayers))
         return true
     }
 
@@ -243,7 +275,7 @@ final class GameHostEngine {
         currentTurn = nil
 
         // Time to read the result before the next turn
-        return await wait(turnIsDone ? 8 : 1)
+        return await wait(turnIsDone ? 12 : 1)
     }
 
     private func receiveProtection(of targetID: String, from playerID: String) {
@@ -279,14 +311,28 @@ final class GameHostEngine {
 
     /// Returns nil if the game was stopped
     private func playDay() async -> VoteResult? {
+        skipIDs = []
+        isDiscussing = true
         sendToAll(.discussionStarted)
-        guard await wait(Self.duration(of: .discussion) + Double(GameTimes.discussion)) else { return nil }
+        guard await wait(Self.duration(of: .discussion) + Double(GameTimes.discussion),
+                         until: { mostWantToSkip }) else { return nil }
+        isDiscussing = false
 
         // Everyone can be chosen. A tie gets one more vote between the tied players.
         guard let top = await runVote(between: livingIDs, isRevote: false) else { return nil }
         guard top.count > 1 else { return Self.result(of: top) }
         guard let secondTop = await runVote(between: top, isRevote: true) else { return nil }
         return Self.result(of: secondTop)
+    }
+
+    /// More than half of the living players
+    private var mostWantToSkip: Bool {
+        livingIDs.intersection(skipIDs).count * 2 > livingIDs.count
+    }
+
+    private func sendSkips() {
+        sendToAll(.discussionSkips(count: livingIDs.intersection(skipIDs).count,
+                                   total: livingIDs.count))
     }
 
     /// Returns the players with the most votes, or nil if the game was stopped
