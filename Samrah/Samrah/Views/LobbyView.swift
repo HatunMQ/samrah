@@ -8,6 +8,7 @@ struct LobbyView: View {
     
     @State private var viewModel: LobbyViewModel
     @State private var showCopiedAlert = false
+    @State private var showLeaveDialog = false
     @Environment(\.dynamicTypeSize) private var typeSize
     
     init(network: SessionNetwork,
@@ -72,7 +73,17 @@ struct LobbyView: View {
                 }
                 .buttonStyle(.gold)
             }
-        }       .task {
+        }
+        .fullScreenCover(isPresented: $showLeaveDialog) {
+            LeaveSessionDialog(isHost: viewModel.isHost,
+                               playersCount: viewModel.players.count,
+                               onStay: { showLeaveDialog = false },
+                               onLeave: {
+                                   showLeaveDialog = false
+                                   leave()
+                               })
+        }
+        .task {
             viewModel.openSession()
         }
         .onAppear {
@@ -105,7 +116,7 @@ struct LobbyView: View {
                     .padding(.top, 26)
             }
             
-            LeaveButton(action: leave)
+            LeaveButton(action: askToLeave)
                 .padding(.vertical, 27)
                 .padding(.trailing, 26)
         }
@@ -146,6 +157,16 @@ struct LobbyView: View {
     private func copyCode() {
         UIPasteboard.general.string = viewModel.code
         showCopiedAlert = true
+    }
+    
+    // The host ends the session for everyone, so ask first.
+    // A player can come back with the same code.
+    private func askToLeave() {
+        if viewModel.isHost {
+            showLeaveDialog = true
+        } else {
+            leave()
+        }
     }
     
     private func leave() {

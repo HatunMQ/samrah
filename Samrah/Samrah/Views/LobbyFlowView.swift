@@ -10,6 +10,7 @@ struct LobbyFlowView: View {
         case hostLobby
         case guestLobby
         case game
+        case left
     }
 
     // One connection shared by the lobby and the game
@@ -47,6 +48,12 @@ struct LobbyFlowView: View {
                       onStartGame: { step = .game })
         case .game:
             game
+        case .left:
+            SamrahDialog(title: "طلعت من الجلسة",
+                         message: "نلتقي في سمرة ثانية!") {
+                Button("الرئيسية", action: onHome)
+                    .buttonStyle(.gold)
+            }
         }
     }
 
@@ -55,24 +62,29 @@ struct LobbyFlowView: View {
         if network.hasEnded {
             SamrahDialog(title: "انتهت الجلسة",
                          message: "المضيف طلع أو انقطع الاتصال") {
-                Button("رجوع", action: leaveGame)
-                    .buttonStyle(.gold)
+                Button("رجوع") {
+                    closeSession()
+                    step = .start
+                }
+                .buttonStyle(.gold)
             }
             .onAppear { NarratorPlayer.shared.stop() }
         } else {
             GameFlowView(session: gameSession,
-                         onLeaveConfirmed: leaveGame,
+                         onLeaveConfirmed: {
+                             closeSession()
+                             step = .left
+                         },
                          onHome: {
-                             leaveGame()
+                             closeSession()
                              onHome()
                          })
         }
     }
 
-    private func leaveGame() {
+    private func closeSession() {
         gameSession.stop()
         network.leave()
-        step = .start
     }
 }
 

@@ -1,6 +1,6 @@
 import SwiftUI
 import WebKit
-//
+
 // MARK: - Coffee Animation
 
 private struct CoffeeAnimation: UIViewRepresentable {
@@ -95,8 +95,6 @@ struct SplashView: View {
 
     @State private var animationReady = false
 
-    @State private var showFinalLogo = false
-
     // MARK: - Body
 
     var body: some View {
@@ -108,29 +106,16 @@ struct SplashView: View {
             Color.samrahSplash
                 .ignoresSafeArea()
 
-            // Final Logo
+            // Animated Splash. Shows a still picture when Reduce Motion is on.
 
-            if reduceMotion || voiceOver || showFinalLogo {
+            CoffeeAnimation {
 
-                Image(decorative: "samrah_logo")
-                    .resizable()
-                    .scaledToFit()
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 12)
+                animationReady = true
 
-            } else {
-
-                // Animated Splash
-
-                CoffeeAnimation {
-
-                    animationReady = true
-
-                }
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
             }
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
         }
         .contentShape(Rectangle())
 
@@ -165,44 +150,24 @@ struct SplashView: View {
                         for: .seconds(2)
                     )
 
-                    onFinished()
-
                 } else if animationReady {
 
-                    // Play coffee animation
+                    // Ends while the name is still on the screen
 
                     try await Task.sleep(
-                        for: .seconds(5.4)
+                        for: .seconds(5.6)
                     )
-
-                    // Show complete Samrah logo
-
-                    showFinalLogo = true
-
-                    // Keep the logo visible
-
-                    try await Task.sleep(
-                        for: .seconds(1.8)
-                    )
-
-                    onFinished()
 
                 } else {
 
-                    // Fallback if HTML fails to load
+                    // Moves on if the animation fails to load
 
                     try await Task.sleep(
                         for: .seconds(4)
                     )
-
-                    showFinalLogo = true
-
-                    try await Task.sleep(
-                        for: .seconds(2)
-                    )
-
-                    onFinished()
                 }
+
+                onFinished()
 
             } catch {
 

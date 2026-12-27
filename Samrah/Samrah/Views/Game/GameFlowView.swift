@@ -10,7 +10,19 @@ import UIKit
 
 struct GameFlowView: View {
     @State private var store: GameStore
-    @State private var showLeaveAlert = false
+    @State private var dialog: Dialog?
+
+    private enum Dialog: Identifiable, Equatable {
+        case confirmLeave
+        case playerLeft(name: String)
+
+        var id: String {
+            switch self {
+            case .confirmLeave:         return "confirmLeave"
+            case .playerLeft(let name): return name
+            }
+        }
+    }
 
     /// بعد تأكيد المغادرة (يربطها الفريق بشاشة "طلعت من الجلسة")
     private let onLeaveConfirmed: () -> Void
@@ -97,20 +109,42 @@ struct GameFlowView: View {
             // VoiceOver يبدأ يقرأ الشاشة الجديدة من أولها
             UIAccessibility.post(notification: .screenChanged, argument: nil)
         }
-        .fullScreenCover(isPresented: $showLeaveAlert) {
-            SamrahDialog(title: "بتطلع من الجلسة؟",
-                         message: "إذا طلعت ما تقدر ترجع لنفس الجولة") {
-                GameButton(title: "أرجع للجلسة") {
-                    showLeaveAlert = false
-                }
-                GameButton(title: "تأكيد المغادرة", style: .secondary) {
-                    showLeaveAlert = false
-                    NarratorPlayer.shared.stop()
-                    onLeaveConfirmed()
+        .onChange(of: store.allPlayers) { oldPlayers, newPlayers in
+            showDeparture(from: oldPlayers, to: newPlayers)
+        }
+        .fullScreenCover(item: $dialog) { dialog in
+            switch dialog {
+            case .confirmLeave:
+                LeaveSessionDialog(isHost: store.session.isHost,
+                                   playersCount: store.allPlayers.count,
+                                   onStay: { self.dialog = nil },
+                                   onLeave: confirmLeave)
+            case .playerLeft(let name):
+                SamrahDialog(title: "\(name) غادر الجلسة",
+                             message: "بنكمل باللاعبين الموجودين. دوره ما ينكشف لين النهاية.") {
+                    GameButton(title: "كمّل") {
+                        self.dialog = nil
+                    }
+                    GameButton(title: "غادر الجلسة", style: .secondary, action: leave)
                 }
             }
         }
     }
 
-    private func leave() { showLeaveAlert = true }
+    // MARK: - المغادرة
+
+    private func leave() { dialog = .confirmLeave }
+
+    private func confirmLeave() {
+        dialog = nil
+        NarratorPlayer.shared.stop()
+        onLeaveConfirmed()
+    }
+
+    // Tells everyone when a player leaves. Not needed once the game is over.
+    private func showDeparture(from oldPlayers: [Player], to newPlayers: [Player]) {
+        guard store.phase != .gameOver, dialog == nil, !newPlayers.isEmpty,
+              let player = oldPlayers.first(where: { !newPlayers.contains($0) }) else { return }
+        dialog = .playerLeft(name: player.name)
+    }
 }
