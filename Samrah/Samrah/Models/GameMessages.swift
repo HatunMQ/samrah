@@ -33,6 +33,31 @@ nonisolated enum GangResult: Codable, Equatable {
     case timeUp
 }
 
+// MARK: - النهار
+
+/// How long the discussion and the vote take, in seconds
+nonisolated enum GameTimes {
+    static let discussion = 120
+    static let vote = 20
+}
+
+/// How the night ended
+nonisolated enum NightResult: Codable, Equatable {
+    case playerOut(playerID: String)
+    // The guardian protected the gang's target
+    case protected
+    // The gang didn't agree on anyone
+    case nobodyChosen
+}
+
+/// How the vote ended
+nonisolated enum VoteResult: Codable, Equatable {
+    case playerOut(playerID: String)
+    // Tied for the second time
+    case tie
+    case nobodyVoted
+}
+
 // MARK: - الظرف اللي ينرسل بالشبكة
 
 /// كل رسالة بين الجوالات تنرسل داخل GameMessage.
@@ -42,8 +67,10 @@ nonisolated enum GameMessage: Codable, Equatable {
 
     // Player to host: I understood my role
     case roleUnderstood
-    // Host to everyone: all players are ready, start the night
-    case nightStarted
+    // Player to host: I pressed the button, waiting for the others
+    case ready
+    // Host to everyone: the night starts
+    case nightStarted(round: Int)
 
     // العصابة ← المضيف
     case gangRoundStarted(playerID: String)
@@ -63,6 +90,21 @@ nonisolated enum GameMessage: Codable, Equatable {
     // Host to the tracker only
     case trackerResult(isGang: Bool)
 
-    // Host to everyone: who was attacked. Nil if nobody was, or they were protected.
-    case nightEnded(victimID: String?)
+    // Host to everyone: the morning came, then what happened at night
+    case nightEnded(NightResult)
+    case showNightResult
+
+    // Host to everyone: the discussion, then the vote
+    case discussionStarted
+    case votingStarted(candidateIDs: [String], isRevote: Bool)
+    // Player to host
+    case vote(targetID: String)
+    // Host to everyone: no more votes, then the result
+    case votingEnded
+    case voteEnded(VoteResult)
+
+    // Host to everyone: who won, and every player's role
+    case gameEnded(winner: Role, roles: [String: Role])
+    // Host to everyone: same players, new roles
+    case gameRestarted
 }

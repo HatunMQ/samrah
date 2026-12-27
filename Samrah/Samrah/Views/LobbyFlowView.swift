@@ -60,7 +60,12 @@ struct LobbyFlowView: View {
             }
             .onAppear { NarratorPlayer.shared.stop() }
         } else {
-            GameFlowView(session: gameSession, onLeaveConfirmed: leaveGame)
+            GameFlowView(session: gameSession,
+                         onLeaveConfirmed: leaveGame,
+                         onHome: {
+                             leaveGame()
+                             onHome()
+                         })
         }
     }
 

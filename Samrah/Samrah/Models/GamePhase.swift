@@ -26,5 +26,12 @@ enum GamePhase: String, Codable {
     case trackerWake
     case trackerChoose
     case trackerResult
-    case nightOver
+    case sunrise                    // طلع الصباح
+    case nightResult                // فلان طلع الليلة / ما أحد طلع
+    case discussion                 // وش سمعتوا؟
+    case voteChoose                 // تشك في مين؟ / تعادل التصويت
+    case voteDone                   // تم تسجيل صوتك
+    case voteTimeUp                 // انتهى وقت التصويت
+    case voteResult                 // أهل الحارة طلّعوا فلان / ما أحد طلع
+    case gameOver                   // مين فاز؟
 }

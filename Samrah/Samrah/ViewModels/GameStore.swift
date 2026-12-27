@@ -22,7 +22,7 @@ final class GameStore {
     var round: Int = 1
     private(set) var secondsLeft: Int = 30
 
-    /// The player I picked: as a gang member, guardian, or tracker
+    /// The player I picked: as a gang member, guardian, or tracker, or in the vote
     private(set) var myChoice: Player?
 
     // اتفاق العصابة
@@ -35,8 +35,20 @@ final class GameStore {
     private(set) var lastProtected: Player?
     private(set) var inspectedIsGang = false
 
-    // نهاية الليل
-    private(set) var victim: Player?
+    // النهار
+    /// Players who are out of the game
+    private(set) var outIDs: Set<String> = []
+    private(set) var nightResult: NightResult = .nobodyChosen
+    private(set) var candidates: [Player] = []
+    private(set) var isRevote = false
+    private(set) var votingIsOver = false
+    private(set) var voteResult: VoteResult = .nobodyVoted
+    /// I pressed the button and wait for the others
+    private(set) var isReady = false
+
+    // نهاية اللعبة
+    private(set) var winner: Role = .citizen
+    private(set) var finalRoles: [String: Role] = [:]
 
     // MARK: - الاتصال
 
@@ -54,13 +66,19 @@ final class GameStore {
 
     var me: Player { session.me }
     var myRole: Role { session.myAssignment.role }
-    var gangPartners: [Player] { session.myAssignment.gangPartners }
+    var gangPartners: [Player] {
+        session.myAssignment.gangPartners.filter { !outIDs.contains($0.id) }
+    }
     var isSoloGang: Bool { gangPartners.isEmpty }
     var chooseDuration: Int { session.gangChooseDuration }
 
+    /// True after I'm out. I follow the game but can't choose or vote.
+    var isOut: Bool { outIDs.contains(me.id) }
+
     var allPlayers: [Player] { session.players }
+    var livingPlayers: [Player] { session.players.filter { !outIDs.contains($0.id) } }
     /// الكل إلا أنا
-    var choosablePlayers: [Player] { session.players.filter { $0 != me } }
+    var choosablePlayers: [Player] { livingPlayers.filter { $0 != me } }
 
     // MARK: - رسايل المضيف
 
@@ -76,7 +94,8 @@ final class GameStore {
 
     private func receive(_ message: GameMessage) {
         switch message {
-        case .nightStarted:
+        case .nightStarted(let round):
+            self.round = round
             beginNight()
         case .gangChoicesUpdate(let update):
             gangChoicesChanged(update)
@@ -90,10 +109,27 @@ final class GameStore {
         case .trackerResult(let isGang):
             inspectedIsGang = isGang
             go(to: .trackerResult)
-        case .nightEnded(let victimID):
-            endNight(victimID: victimID)
-        case .roleAssignment, .roleUnderstood, .gangRoundStarted,
-             .gangChoice, .guardianChoice, .trackerChoice:
+        case .nightEnded(let result):
+            endNight(result)
+        case .showNightResult:
+            go(to: .nightResult)
+        case .discussionStarted:
+            let duration = go(to: .discussion)
+            startTimer(seconds: GameTimes.discussion, after: duration)
+        case .votingStarted(let candidateIDs, let isRevote):
+            beginVoting(between: candidateIDs, isRevote: isRevote)
+        case .votingEnded:
+            endVoting()
+        case .voteEnded(let result):
+            voteResultArrived(result)
+        case .gameEnded(let winner, let roles):
+            self.winner = winner
+            finalRoles = roles
+            go(to: .gameOver)
+        case .gameRestarted:
+            restart()
+        case .roleAssignment, .roleUnderstood, .ready, .gangRoundStarted,
+             .gangChoice, .guardianChoice, .trackerChoice, .vote:
             break // Not for this screen
         }
     }
@@ -104,6 +140,7 @@ final class GameStore {
     @discardableResult
     func go(to newPhase: GamePhase) -> TimeInterval {
         advanceTask?.cancel()
+        isReady = false
         phase = newPhase
         return narrate(for: newPhase)
     }
@@ -142,7 +179,7 @@ final class GameStore {
     }
 
     private func gangWakeArrived(after wakeDuration: TimeInterval) {
-        guard myRole == .gang else { return } // الباقين ينتظرون
+        guard myRole == .gang, !isOut else { return } // الباقين ينتظرون
         scheduleAdvance(after: max(wakeDuration, 2) + 0.5) { [weak self] in
             Haptics.privateMessage()
             self?.go(to: .gangPrivateMessage)
@@ -201,7 +238,7 @@ final class GameStore {
     }
 
     private func gangResultArrived(_ result: GangResult) {
-        guard [.gangChoose, .gangWaiting].contains(phase) else { return }
+        guard [.gangPrivateMessage, .gangChoose, .gangWaiting].contains(phase) else { return }
         stopTimer()
         switch result {
         case .agreed(let targetID):
@@ -254,7 +291,7 @@ final class GameStore {
         let isGuardian = role == .guardian
         let duration = go(to: isGuardian ? .guardianWake : .trackerWake)
 
-        guard myRole == role else { return } // الباقين ينتظرون
+        guard myRole == role, !isOut else { return } // الباقين ينتظرون
         scheduleAdvance(after: max(duration, 2) + 0.5) { [weak self] in
             guard let self else { return }
             Haptics.privateMessage()
@@ -292,20 +329,87 @@ final class GameStore {
 
     // MARK: - نهاية الليل
 
-    private func endNight(victimID: String?) {
+    private func endNight(_ result: NightResult) {
         stopTimer()
         lastProtected = protectedTonight
         protectedTonight = nil
-        victim = victimID.flatMap { player(withID: $0) }
-        go(to: .nightOver)
+        nightResult = result
+        if case .playerOut(let playerID) = result { outIDs.insert(playerID) }
+        go(to: .sunrise)
+    }
+
+    // وش صار؟ / متابعة / إظهار النتيجة ← ننتظر الباقين
+    /// The host moves all phones together, once everyone pressed the button
+    func continueWithOthers() {
+        isReady = true
+        session.sendToHost(.ready)
+    }
+
+    // MARK: - التصويت
+
+    private func beginVoting(between candidateIDs: [String], isRevote: Bool) {
+        stopTimer()
+        myChoice = nil
+        votingIsOver = false
+        self.isRevote = isRevote
+        // I can't vote for myself
+        candidates = choosablePlayers.filter { candidateIDs.contains($0.id) }
+
+        // Players who are out wait for the result
+        let duration = go(to: isOut ? .voteDone : .voteChoose)
+        if !isOut { startTimer(seconds: GameTimes.vote, after: duration) }
+    }
+
+    func confirmVote() {
+        guard let myChoice else { return }
+        stopTimer()
+        session.sendToHost(.vote(targetID: myChoice.id))
+        Haptics.success()
+        go(to: .voteDone)
+    }
+
+    private func endVoting() {
+        stopTimer()
+        votingIsOver = true
+        if phase == .voteChoose {
+            Haptics.failure()
+            go(to: .voteTimeUp)
+        }
+    }
+
+    private func voteResultArrived(_ result: VoteResult) {
+        voteResult = result
+        if case .playerOut(let playerID) = result { outIDs.insert(playerID) }
+        go(to: .voteResult)
+    }
+
+    /// The name of a player who is out. They may have left the session.
+    func name(of playerID: String) -> String {
+        player(withID: playerID)?.name ?? "لاعب"
+    }
+
+    // MARK: - نلعب مرّة ثانية
+
+    /// My new role has already arrived
+    private func restart() {
+        stopTimer()
+        round = 1
+        outIDs = []
+        myChoice = nil
+        lastProtected = nil
+        protectedTonight = nil
+        go(to: .storyIntro)
     }
 
     // MARK: - العداد (للعرض بس، العداد الحقيقي عند المضيف)
 
-    private func startTimer(seconds: Int) {
+    /// Starts counting once the narrator finishes, if there is a delay
+    private func startTimer(seconds: Int, after delay: TimeInterval = 0) {
         stopTimer()
         secondsLeft = seconds
         timerTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            if Task.isCancelled { return }
             while let self, self.secondsLeft > 0 {
                 try? await Task.sleep(for: .seconds(1))
                 if Task.isCancelled { return }
@@ -321,7 +425,7 @@ final class GameStore {
     }
 
     var timerText: String {
-        String(format: "00:%02ld", secondsLeft)
+        String(format: "%02ld:%02ld", secondsLeft / 60, secondsLeft % 60)
     }
 
     // MARK: - الصوت و VoiceOver
@@ -348,9 +452,22 @@ final class GameStore {
         case .guardianWake:        return narrateToRoom(.guardianWake)
         case .trackerWake:         return narrateToRoom(.trackerWake)
         case .trackerResult:       return narrator.play(inspectedIsGang ? .trackerRight : .trackerWrong)
+        case .sunrise:             return narrateToRoom(.morning)
+        case .nightResult:
+            if case .playerOut = nightResult { return narrateToRoom(.nightResult) }
+            return narrateToRoom(.noOneOut)
+        case .discussion:          return narrateToRoom(.discussion)
+        case .voteChoose:          return narrateToRoom(isRevote ? .voteAgain : .voting)
+        case .voteResult:
+            switch voteResult {
+            case .playerOut:       return narrateToRoom(.votedOut)
+            case .tie:             return narrateToRoom(.tie)
+            case .nobodyVoted:     return narrateToRoom(.noOneOut)
+            }
+        case .gameOver:            return narrateToRoom(winner == .gang ? .gangWins : .citizensWin)
         // Silent screens. Stops any secret audio that is still playing.
         case .roleWaiting, .gangPrivateMessage, .gangWaiting, .gangAgreed, .gangTimeUp,
-             .guardianChoose, .guardianDone, .trackerChoose, .nightOver:
+             .guardianChoose, .guardianDone, .trackerChoose, .voteDone, .voteTimeUp:
             narrator.stop()
             return 0
         }

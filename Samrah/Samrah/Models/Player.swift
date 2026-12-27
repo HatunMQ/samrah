@@ -11,6 +11,7 @@ import Foundation
 nonisolated struct Player: Identifiable, Codable, Equatable, Hashable {
     let id: String
     let name: String
+    var avatar = "avatar1"
 }
 
 /// أدوار اللعبة (نفس الأسماء عند لمياء)

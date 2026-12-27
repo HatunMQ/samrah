@@ -135,6 +135,7 @@ struct CardScreen<Content: View>: View {
     // The house sits directly on the card
     var artTouchesCard = false
     let buttonTitle: String
+    var isButtonEnabled = true
     let onButton: () -> Void
     let onLeave: () -> Void
     @ViewBuilder let content: () -> Content
@@ -159,7 +160,7 @@ struct CardScreen<Content: View>: View {
             ScrollView {
                 VStack(spacing: 24) {
                     content()
-                    GameButton(title: buttonTitle, action: onButton)
+                    GameButton(title: buttonTitle, isEnabled: isButtonEnabled, action: onButton)
                         .padding(.top, 8)
                 }
                 .padding(.horizontal, 25)

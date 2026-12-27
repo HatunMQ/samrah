@@ -3,7 +3,7 @@
 //  Samrah
 //
 //  عقل المضيف: يشتغل على جوال اللي سوّى الجلسة بس.
-//  يوزّع الأدوار، ويحسب اتفاق العصابة، ويشغّل العداد، ويرسل النتايج.
+//  يوزّع الأدوار، ويمشّي الليل والنهار، ويحسب الأصوات، ويرسل النتايج.
 //  المضيف نفسه يلعب عادي ولا يشوف أدوار غيره (الشاشات ما تعرض إلا دوره).
 //  الربط مع الشبكة موجود في NetworkGameSession.swift
 //
@@ -19,24 +19,28 @@ final class GameHostEngine {
     /// يرسل رسالة لمجموعة لاعبين (بأرقامهم)
     private let send: (GameMessage, [String]) -> Void
 
-    private(set) var assignments: [RoleAssignment] = []
-    private var vote = GangVote(gangIDs: [])
-    private var gangRoundRunning = false
-    private var gangRoundFinished = false
-    private var timerTask: Task<Void, Never>?
-    private var nightTask: Task<Void, Never>?
+    private var assignments: [RoleAssignment] = []
+    private var gameTask: Task<Void, Never>?
+    private var round = 0
 
-    // Players still in the game, and who understood their role
-    private var activeIDs: Set<String>
+    // Phones still connected, and players who are out of the game
+    private var connectedIDs: Set<String>
+    private var outIDs: Set<String> = []
+    // Players who pressed the button on the current screen
     private var readyIDs: Set<String> = []
-    private var nightHasStarted = false
 
-    // What happened tonight
+    // What happens tonight
+    private var gangVote: GangVote?
+    private var gangIsDone = false
     private var gangTargetID: String?
     private var protectedID: String?
     private var lastProtectedID: String?
     private var currentTurn: Role?
     private var turnIsDone = false
+
+    // Today's vote: voter to the player they chose
+    private var candidateIDs: Set<String> = []
+    private var votes: [String: String] = [:]
 
     init(players: [Player],
          gangChooseDuration: Int = 30,
@@ -46,48 +50,73 @@ final class GameHostEngine {
         self.gangChooseDuration = gangChooseDuration
         self.soloChooseDuration = soloChooseDuration
         self.send = send
-        self.activeIDs = Set(players.map(\.id))
+        self.connectedIDs = Set(players.map(\.id))
     }
 
-    /// Players with this role who are still in the game
-    private func activeIDs(with role: Role) -> [String] {
+    // MARK: - اللاعبين
+
+    private var livingIDs: Set<String> { connectedIDs.subtracting(outIDs) }
+
+    private func livingIDs(with role: Role) -> [String] {
         assignments
-            .filter { $0.role == role && activeIDs.contains($0.playerID) }
+            .filter { $0.role == role && livingIDs.contains($0.playerID) }
             .map(\.playerID)
     }
 
-    var gangIDs: [String] { activeIDs(with: .gang) }
+    /// Nil while the game goes on
+    private var winner: Role? {
+        let gangCount = livingIDs(with: .gang).count
+        if gangCount == 0 { return .citizen }
+        return gangCount >= livingIDs.count - gangCount ? .gang : nil
+    }
 
+    // Players who are out still follow the game on their phones
     private func sendToAll(_ message: GameMessage) {
-        send(message, Array(activeIDs))
+        send(message, Array(connectedIDs))
     }
 
     // MARK: - بداية اللعبة
 
     /// يوزّع الأدوار (shuffled) ويرسل لكل لاعب دوره بس.
     func startGame() {
-        assignments = RoleAssigner.assign(players)
+        gameTask = nil
+        round = 0
+        outIDs = []
+        readyIDs = []
+        lastProtectedID = nil
+
+        assignments = RoleAssigner.assign(players.filter { connectedIDs.contains($0.id) })
         for assignment in assignments {
             send(.roleAssignment(assignment), [assignment.playerID])
         }
     }
 
     func stop() {
-        timerTask?.cancel()
-        nightTask?.cancel()
+        gameTask?.cancel()
+    }
+
+    /// The first night starts once everyone understood their role
+    private func startIfEveryoneIsReady() {
+        guard gameTask == nil, livingIDs.isSubset(of: readyIDs) else { return }
+        gameTask = Task { [weak self] in
+            await self?.playGame()
+        }
     }
 
     // MARK: - استقبال الرسايل
 
     func handle(_ message: GameMessage, from playerID: String) {
+        // Players who are out can't choose or vote
+        guard livingIDs.contains(playerID) else { return }
+
         switch message {
         case .roleUnderstood:
             readyIDs.insert(playerID)
-            startNightIfEveryoneIsReady()
+            startIfEveryoneIsReady()
+        case .ready:
+            readyIDs.insert(playerID)
         case .gangRoundStarted:
-            // Only a gang member can start the round
-            guard gangIDs.contains(playerID) else { return }
-            startGangRoundIfNeeded()
+            openGangVote(from: playerID)
         case .gangChoice(let choice):
             // نتأكد إن الرسالة جاية من صاحبها فعلاً
             guard choice.playerID == playerID else { return }
@@ -96,6 +125,9 @@ final class GameHostEngine {
             receiveProtection(of: targetID, from: playerID)
         case .trackerChoice(let targetID):
             receiveInspection(of: targetID, from: playerID)
+        case .vote(let targetID):
+            guard candidateIDs.contains(targetID), targetID != playerID else { return }
+            votes[playerID] = targetID
         default:
             break // الرسايل الثانية يرسلها المضيف، ما يستقبلها
         }
@@ -103,80 +135,96 @@ final class GameHostEngine {
 
     /// Stops waiting for a player who left or lost connection
     func playerLeft(_ playerID: String) {
-        activeIDs.remove(playerID)
-        startNightIfEveryoneIsReady()
+        connectedIDs.remove(playerID)
+        startIfEveryoneIsReady()
     }
 
-    // MARK: - بداية الليل
+    // MARK: - اللعبة كاملة: ليل ثم نهار، لين يفوز أحد
 
-    /// All phones start the night together, once everyone understood their role
-    private func startNightIfEveryoneIsReady() {
-        guard !nightHasStarted, activeIDs.isSubset(of: readyIDs) else { return }
-        nightHasStarted = true
-        sendToAll(.nightStarted)
+    private func playGame() async {
+        while !Task.isCancelled {
+            round += 1
+            guard let nightResult = await playNight() else { return }
+            guard await showNightResult(nightResult) else { return }
+            if endGameIfWon() { break }
 
+            guard let voteResult = await playDay() else { return }
+            guard await showVoteResult(voteResult) else { return }
+            if endGameIfWon() { break }
+        }
+        await playAgain()
+    }
+
+    /// Waits for everyone still in the session, then starts over with new roles
+    private func playAgain() async {
+        outIDs = []
+        readyIDs = []
+        guard await wait(.infinity, until: {
+            connectedIDs.count > 1 && connectedIDs.isSubset(of: readyIDs)
+        }) else { return }
+        startGame()
+        sendToAll(.gameRestarted)
+    }
+    private func endGameIfWon() -> Bool {
+        guard let winner else { return false }
+        let roles = Dictionary(uniqueKeysWithValues: assignments.map { ($0.playerID, $0.role) })
+        sendToAll(.gameEnded(winner: winner, roles: roles))
+        return true
+    }
+
+    // MARK: - الليل: العصابة ثم الحارس ثم قصّاص الأثر
+
+    /// Returns nil if the game was stopped
+    private func playNight() async -> NightResult? {
+        gangVote = nil
+        gangIsDone = false
+        gangTargetID = nil
+        protectedID = nil
+        sendToAll(.nightStarted(round: round))
+
+        guard await playGangTurn() else { return nil }
+        guard await runTurn(of: .guardian, narration: .guardianWake) else { return nil }
+        guard await runTurn(of: .tracker, narration: .trackerWake) else { return nil }
+        lastProtectedID = protectedID
+
+        guard let gangTargetID else { return .nobodyChosen }
+        return gangTargetID == protectedID ? .protected : .playerOut(playerID: gangTargetID)
+    }
+
+    private func playGangTurn() async -> Bool {
         // The night goes on even if the gang never opens its message
-        timerTask = Task { [weak self] in
-            let narration = Self.duration(of: .nightFirst) + Self.duration(of: .gangWake)
-            guard await Self.pause(narration + 60) else { return }
-            self?.finishGangRound(.timeUp)
+        let narration = Self.duration(of: round == 1 ? .nightFirst : .nightStart)
+            + Self.duration(of: .gangWake)
+        guard await wait(narration + 60, until: { gangVote != nil }) else { return false }
+
+        // Until they agree, or the time is up
+        if gangVote != nil {
+            guard await wait(Double(gangChooseDuration), until: { gangTargetID != nil }) else { return false }
         }
+        gangIsDone = true
+
+        let result = gangTargetID.map { GangResult.agreed(targetID: $0) } ?? .timeUp
+        send(.gangResult(result), livingIDs(with: .gang))
+
+        // Time for the gang to read its result
+        guard await wait(5) else { return false }
+        sendToAll(.gangSleep)
+        return await wait(Self.duration(of: .gangSleep) + 1)
     }
 
-    // MARK: - اتفاق العصابة
-
-    private func startGangRoundIfNeeded() {
-        guard !gangRoundRunning, !gangRoundFinished else { return } // أول واحد من العصابة يبدأ العداد
-        gangRoundRunning = true
-        vote = GangVote(gangIDs: gangIDs)
-
-        timerTask?.cancel()
-        let seconds = Double(gangChooseDuration)
-        timerTask = Task { [weak self] in
-            guard await Self.pause(seconds) else { return }
-            self?.finishGangRound(.timeUp)
-        }
+    /// أول واحد من العصابة يبدأ العداد
+    private func openGangVote(from playerID: String) {
+        let gangIDs = livingIDs(with: .gang)
+        guard gangIDs.contains(playerID), gangVote == nil, !gangIsDone else { return }
+        gangVote = GangVote(gangIDs: gangIDs)
     }
 
     private func receive(_ choice: GangChoice) {
-        guard gangRoundRunning else { return }
-        vote.record(choice)
-        send(.gangChoicesUpdate(GangChoicesUpdate(choices: vote.choices)), gangIDs)
-        if let agreed = vote.agreedTargetID {
-            finishGangRound(.agreed(targetID: agreed))
-        }
-    }
-
-    private func finishGangRound(_ result: GangResult) {
-        guard !gangRoundFinished else { return }
-        gangRoundFinished = true
-        gangRoundRunning = false
-        timerTask?.cancel()
-
-        if case .agreed(let targetID) = result {
-            gangTargetID = targetID
-        }
-        send(.gangResult(result), gangIDs)
-
-        nightTask = Task { [weak self] in
-            await self?.finishNight()
-        }
-    }
-
-    // MARK: - بقية الليل: الحارس ثم قصّاص الأثر
-
-    private func finishNight() async {
-        // Time for the gang to read its result
-        guard await Self.pause(5) else { return }
-        sendToAll(.gangSleep)
-        guard await Self.pause(Self.duration(of: .gangSleep) + 1) else { return }
-
-        guard await runTurn(of: .guardian, narration: .guardianWake) else { return }
-        guard await runTurn(of: .tracker, narration: .trackerWake) else { return }
-
-        lastProtectedID = protectedID
-        let victimID = gangTargetID == protectedID ? nil : gangTargetID
-        sendToAll(.nightEnded(victimID: victimID))
+        guard !gangIsDone, gangTargetID == nil else { return }
+        gangVote?.record(choice)
+        guard let gangVote else { return }
+        send(.gangChoicesUpdate(GangChoicesUpdate(choices: gangVote.choices)), gangVote.gangIDs)
+        gangTargetID = gangVote.agreedTargetID
     }
 
     /// Runs one role's turn. Returns false if the game was stopped.
@@ -188,24 +236,19 @@ final class GameHostEngine {
         turnIsDone = false
         sendToAll(.turnStarted(role))
 
-        // If the player left, the turn still takes a while, so nobody notices
-        let isPlaying = !activeIDs(with: role).isEmpty
+        // If the player is out, the turn still takes a while, so nobody notices
+        let isPlaying = !livingIDs(with: role).isEmpty
         let chooseTime = isPlaying ? Double(soloChooseDuration) + 2 : Double.random(in: 10...20)
-        var secondsLeft = Self.duration(of: narration) + chooseTime
-
-        while secondsLeft > 0 && !turnIsDone {
-            guard await Self.pause(0.5) else { return false }
-            secondsLeft -= 0.5
-        }
+        guard await wait(Self.duration(of: narration) + chooseTime, until: { turnIsDone }) else { return false }
         currentTurn = nil
 
         // Time to read the result before the next turn
-        return await Self.pause(turnIsDone ? 8 : 1)
+        return await wait(turnIsDone ? 8 : 1)
     }
 
     private func receiveProtection(of targetID: String, from playerID: String) {
         guard currentTurn == .guardian, !turnIsDone,
-              activeIDs(with: .guardian).contains(playerID),
+              livingIDs(with: .guardian).contains(playerID),
               targetID != lastProtectedID else { return }
         protectedID = targetID
         turnIsDone = true
@@ -213,10 +256,73 @@ final class GameHostEngine {
 
     private func receiveInspection(of targetID: String, from playerID: String) {
         guard currentTurn == .tracker, !turnIsDone,
-              activeIDs(with: .tracker).contains(playerID) else { return }
+              livingIDs(with: .tracker).contains(playerID) else { return }
         let isGang = assignments.contains { $0.playerID == targetID && $0.role == .gang }
         send(.trackerResult(isGang: isGang), [playerID])
         turnIsDone = true
+    }
+
+    // MARK: - الصباح
+
+    private func showNightResult(_ result: NightResult) async -> Bool {
+        sendToAll(.nightEnded(result))
+        guard await waitForEveryone(after: .morning) else { return false }
+
+        if case .playerOut(let playerID) = result {
+            outIDs.insert(playerID)
+        }
+        sendToAll(.showNightResult)
+        return await waitForEveryone(after: .nightResult)
+    }
+
+    // MARK: - النهار: النقاش ثم التصويت
+
+    /// Returns nil if the game was stopped
+    private func playDay() async -> VoteResult? {
+        sendToAll(.discussionStarted)
+        guard await wait(Self.duration(of: .discussion) + Double(GameTimes.discussion)) else { return nil }
+
+        // Everyone can be chosen. A tie gets one more vote between the tied players.
+        guard let top = await runVote(between: livingIDs, isRevote: false) else { return nil }
+        guard top.count > 1 else { return Self.result(of: top) }
+        guard let secondTop = await runVote(between: top, isRevote: true) else { return nil }
+        return Self.result(of: secondTop)
+    }
+
+    /// Returns the players with the most votes, or nil if the game was stopped
+    private func runVote(between candidates: Set<String>, isRevote: Bool) async -> Set<String>? {
+        candidateIDs = candidates
+        votes = [:]
+        sendToAll(.votingStarted(candidateIDs: Array(candidates), isRevote: isRevote))
+
+        // Two more seconds for votes sent at the last moment
+        let narration = Self.duration(of: isRevote ? .voteAgain : .voting)
+        guard await wait(narration + Double(GameTimes.vote) + 2,
+                         until: { livingIDs.isSubset(of: votes.keys) }) else { return nil }
+        candidateIDs = []
+
+        sendToAll(.votingEnded)
+        guard await waitForEveryone(after: nil) else { return nil }
+
+        // Votes for a player who left don't count
+        let counts = Dictionary(grouping: votes.values.filter { livingIDs.contains($0) }) { $0 }
+            .mapValues(\.count)
+        let most = counts.values.max()
+        return Set(counts.filter { $0.value == most }.keys)
+    }
+
+    private static func result(of top: Set<String>) -> VoteResult {
+        if top.count > 1 { return .tie }
+        guard let playerID = top.first else { return .nobodyVoted }
+        return .playerOut(playerID: playerID)
+    }
+
+    private func showVoteResult(_ result: VoteResult) async -> Bool {
+        if case .playerOut(let playerID) = result {
+            outIDs.insert(playerID)
+        }
+        sendToAll(.voteEnded(result))
+        return await waitForEveryone(after: .votedOut)
     }
 
     // MARK: - الوقت
@@ -225,8 +331,20 @@ final class GameHostEngine {
         NarratorPlayer.shared.duration(of: key)
     }
 
-    /// Waits, and returns false if the game was stopped meanwhile
-    private static func pause(_ seconds: Double) async -> Bool {
-        (try? await Task.sleep(for: .seconds(seconds))) != nil
+    /// Moves on when every living player pressed the button, or after 30 seconds
+    private func waitForEveryone(after narration: AudioKey?) async -> Bool {
+        readyIDs = []
+        let seconds = 30 + (narration.map { Self.duration(of: $0) } ?? 0)
+        return await wait(seconds, until: { livingIDs.isSubset(of: readyIDs) })
+    }
+
+    /// Waits until the time is up or the condition is met. Returns false if the game was stopped.
+    private func wait(_ seconds: Double, until isDone: () -> Bool = { false }) async -> Bool {
+        var secondsLeft = seconds
+        while secondsLeft > 0 && !isDone() {
+            guard (try? await Task.sleep(for: .seconds(0.5))) != nil else { return false }
+            secondsLeft -= 0.5
+        }
+        return !Task.isCancelled
     }
 }

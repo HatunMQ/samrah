@@ -14,13 +14,17 @@ struct GameFlowView: View {
 
     /// بعد تأكيد المغادرة (يربطها الفريق بشاشة "طلعت من الجلسة")
     private let onLeaveConfirmed: () -> Void
+    /// Leaves the session and goes to the home screen
+    private let onHome: () -> Void
 
     /// تنفتح بعد "ابدأ اللعبة" في "اكتملت اللمّة"، مع جلسة الشبكة الحقيقية:
-    ///   GameFlowView(session: networkSession, onGangTurnFinished: {...}, onLeaveConfirmed: {...})
+    ///   GameFlowView(session: networkSession, onLeaveConfirmed: {...}, onHome: {...})
     init(session: GameSessionService,
-         onLeaveConfirmed: @escaping () -> Void = {}) {
+         onLeaveConfirmed: @escaping () -> Void = {},
+         onHome: @escaping () -> Void = {}) {
         _store = State(initialValue: GameStore(session: session))
         self.onLeaveConfirmed = onLeaveConfirmed
+        self.onHome = onHome
     }
 
     var body: some View {
@@ -64,8 +68,25 @@ struct GameFlowView: View {
                 TrackerChooseView(onLeave: leave)
             case .trackerResult:
                 TrackerResultView(onLeave: leave)
-            case .nightOver:
-                NightOverView(onLeave: leave)
+            case .sunrise:
+                SunriseView(onLeave: leave)
+            case .nightResult:
+                NightResultView(onLeave: leave)
+            case .discussion:
+                DiscussionView(onLeave: leave)
+            case .voteChoose:
+                VoteView(onLeave: leave)
+            case .voteDone:
+                VoteDoneView(onLeave: leave)
+            case .voteTimeUp:
+                VoteDoneView(timedOut: true, onLeave: leave)
+            case .voteResult:
+                VoteResultView(onLeave: leave)
+            case .gameOver:
+                GameOverView(onHome: {
+                    NarratorPlayer.shared.stop()
+                    onHome()
+                })
             }
         }
         .environment(store)

@@ -28,6 +28,16 @@ enum AudioKey: String, CaseIterable {
     case trackerWake         = "tracker_wake"          // جاء دور قصّاص الأثر
     case trackerRight        = "tracker_right"         // اللي فحصه من العصابة
     case trackerWrong        = "tracker_wrong"         // اللي فحصه من أهل الحارة
+    case morning             = "morning"               // طلع الصباح
+    case nightResult         = "night_result"          // أحد طلع الليلة
+    case noOneOut            = "no_one"                // ما أحد طلع
+    case discussion          = "discussion"            // بداية النقاش
+    case voting              = "voting"                // بداية التصويت
+    case votedOut            = "voted_out"             // أهل الحارة طلّعوا أحد
+    case tie                 = "tie"                   // تعادل مرة ثانية
+    case voteAgain           = "vote_again"            // ⏳ ما وصل للحين: تعادل التصويت، صوّتوا مرة ثانية
+    case gangWins            = "gang_wins"             // ⏳ ما وصل للحين: فازت العصابة
+    case citizensWin         = "citizens_win"          // ⏳ ما وصل للحين: فازوا أهل الحارة
 
     var fileName: String { rawValue }
 

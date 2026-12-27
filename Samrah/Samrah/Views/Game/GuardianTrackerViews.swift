@@ -22,7 +22,7 @@ struct GuardianChooseView: View {
             message: hint,
             artName: "role_guard_shield",
             fallbackSymbol: "shield.lefthalf.filled",
-            players: store.allPlayers,
+            players: store.livingPlayers,
             blockedPlayer: store.lastProtected,
             buttonTitle: "تأكيد الحماية",
             onConfirm: { store.confirmProtection() },
@@ -87,28 +87,6 @@ struct TrackerResultView: View {
         ) {
             ScreenTitle(text: "نتيجة الفحص")
             ScreenBody(text: "\(store.myChoice?.name ?? "") من \(store.inspectedIsGang ? "العصابة" : "أهل الحارة")")
-        }
-    }
-}
-
-// MARK: - End of the night
-
-// Temporary: replaced by Raneem's morning screen
-struct NightOverView: View {
-    @Environment(GameStore.self) private var store
-    let onLeave: () -> Void
-
-    var body: some View {
-        GamePanelScreen(
-            artName: "night_moon",
-            fallbackSymbol: "moon.stars.fill",
-            round: store.round,
-            onLeave: onLeave
-        ) {
-            ScreenTitle(text: "انتهى الليل")
-            ScreenBody(text: store.victim.map { "العصابة وصلت لـ \($0.name)" } ?? "ما أحد تضرر الليلة")
-        } buttons: {
-            EmptyView()
         }
     }
 }
