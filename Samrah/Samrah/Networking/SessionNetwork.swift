@@ -14,6 +14,8 @@ final class SessionNetwork {
     private(set) var isHost = false
     private(set) var hasStarted = false
     private(set) var hasEnded = false
+    // The player whose phone plays Fahd's voice for the room
+    private(set) var narratorID: UUID?
 
     let myID = UUID()
 
@@ -44,10 +46,11 @@ final class SessionNetwork {
         networkTask = Task { await advertise() }
     }
 
-    func startGame() {
+    func startGame(narratorID: UUID) {
         guard isHost, !hasStarted else { return }
+        self.narratorID = narratorID
         hasStarted = true
-        send(.startGame, on: Array(connections.values))
+        send(.startGame(narratorID: narratorID), on: Array(connections.values))
         onHostStart?()
     }
 
@@ -155,7 +158,8 @@ final class SessionNetwork {
                 switch message {
                 case .players(let list):
                     players = list
-                case .startGame:
+                case .startGame(let narratorID):
+                    self.narratorID = narratorID
                     hasStarted = true
                 case .game(let gameMessage):
                     onMessageFromHost?(gameMessage)
@@ -242,6 +246,7 @@ final class SessionNetwork {
         isHost = false
         hasStarted = false
         hasEnded = false
+        narratorID = nil
     }
 
     // The name and picture saved on this phone

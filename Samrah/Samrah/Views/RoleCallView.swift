@@ -17,7 +17,7 @@ struct RoleCallView: View {
             Spacer().frame(height: 24)
             ScreenBody(text: "انتظروا إشارة فهد. التعليمات توصل لصاحب الدور على جواله بس")
         } buttons: {
-            GameButton(title: "إعادة النداء") { store.replayNarration() }
+            EmptyView()
         }
     }
 }

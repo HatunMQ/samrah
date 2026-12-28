@@ -38,6 +38,8 @@ final class NetworkGameSession: GameSessionService {
     
     var isHost: Bool { network.isHost }
     
+    var narratorID: String? { network.narratorID?.uuidString }
+    
     var players: [Player] {
         network.players.map { Player(id: $0.id.uuidString, name: $0.name, avatar: $0.avatar) }    }
     

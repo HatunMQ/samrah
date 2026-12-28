@@ -52,8 +52,15 @@ final class LobbyViewModel {
         }
     }
 
-    func startGame() {
-        network.startGame()
+    // Everyone except the host, to choose another phone for Fahd's voice
+    var otherPlayers: [PlayerCardItem] {
+        players.filter { $0.id != network.myID }
+    }
+
+    // Fahd's voice comes from the host's phone, unless the host chose another player
+    func startGame(narratorID: UUID? = nil) {
+        guard canStart else { return }
+        network.startGame(narratorID: narratorID ?? network.myID)
     }
 
     func leave() {

@@ -13,8 +13,8 @@ import UIKit
 @Observable
 final class GameStore {
 
-    /// The room hears Fahd from the host's phone only. Change to false to hear him from every phone.
-    private static let onlyHostNarrates = false
+    /// Fahd's public voice plays from this phone. Starts on for the phone the host chose.
+    private var isFahdOn = false
 
     // MARK: - الحالة
 
@@ -91,6 +91,7 @@ final class GameStore {
     func start() {
         guard !hasStarted else { return }
         hasStarted = true
+        isFahdOn = session.narratorID == me.id
         session.onMessage = { [weak self] message in
             self?.receive(message)
         }
@@ -203,28 +204,24 @@ final class GameStore {
         session.sendToHost(.gangRoundStarted(playerID: me.id))
     }
 
-    // إعادة النداء
+    // إعادة صوت فهد
+    /// Keeps playing on the next screens too
     func replayNarration() {
+        isFahdOn = true
         NarratorPlayer.shared.replay()
     }
 
-    // إيقاف الصوت
+    // إيقاف صوت فهد
+    /// Stays off on the next screens too. Secret messages still play.
     func stopNarration() {
+        isFahdOn = false
         NarratorPlayer.shared.silence()
     }
 
     var isNarratorPlaying: Bool { NarratorPlayer.shared.isPlaying }
 
-    /// This phone has a public sound the player can play or stop now
-    var canControlNarrator: Bool {
-        NarratorPlayer.shared.canReplay && (!isNarratorPlaying || canStopNarrator)
-    }
-
-    // The whole room depends on the host's phone for these calls
-    private var canStopNarrator: Bool {
-        guard session.isHost, !NarratorPlayer.shared.usesHeadphones else { return true }
-        return ![.nightStart, .gangWake, .guardianWake, .trackerWake, .voteChoose, .voteDone].contains(phase)
-    }
+    /// This screen has a public sound the player can play or stop
+    var canControlNarrator: Bool { NarratorPlayer.shared.canReplay }
 
     func select(_ player: Player) {
         myChoice = player
@@ -394,7 +391,7 @@ final class GameStore {
         candidates = choosablePlayers.filter { candidateIDs.contains($0.id) }
 
         if isOut {
-            // Players who are out wait for the result. The host's phone still tells the room.
+            // Players who are out wait for the result. Their phone may still tell the room.
             go(to: .voteDone)
             narrateToRoom(isRevote ? .voteAgain : .voting)
         } else {
@@ -473,11 +470,10 @@ final class GameStore {
 
     // MARK: - الصوت و VoiceOver
 
-    /// Public narration: the room hears it from the host. Other players can turn it on themselves.
+    /// Public narration: plays from the chosen phone, and from any player who turned it on
     @discardableResult
     private func narrateToRoom(_ key: AudioKey) -> TimeInterval {
-        let isMuted = Self.onlyHostNarrates && !session.isHost
-        return NarratorPlayer.shared.play(key, muted: isMuted)
+        NarratorPlayer.shared.play(key, muted: !isFahdOn)
     }
 
     @discardableResult

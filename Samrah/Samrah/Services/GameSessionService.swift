@@ -22,6 +22,8 @@ protocol GameSessionService: AnyObject {
     var soloChooseDuration: Int { get }
     /// True on the phone that created the session
     var isHost: Bool { get }
+    /// The player whose phone plays Fahd's voice for the room
+    var narratorID: String? { get }
 
     /// Every message the host sends to this phone, except the role itself
     var onMessage: ((GameMessage) -> Void)? { get set }

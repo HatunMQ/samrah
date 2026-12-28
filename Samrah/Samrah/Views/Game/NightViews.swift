@@ -23,7 +23,7 @@ struct NightStartView: View {
             Spacer().frame(height: 24)
             ScreenBody(text: "غمّضوا مع صوتي وخلّوا جوالاتكم قريبة، إذا وصلك تنبيه خاص اتبع تعليماته")
         } buttons: {
-            GameButton(title: "إعادة النداء") { store.replayNarration() }
+            EmptyView()
         }
     }
 }

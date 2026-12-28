@@ -9,6 +9,8 @@ struct LobbyView: View {
     @State private var viewModel: LobbyViewModel
     @State private var showCopiedAlert = false
     @State private var showLeaveDialog = false
+    @State private var showNarratorDialog = false
+    @State private var isChoosingPlayer = false
     @Environment(\.dynamicTypeSize) private var typeSize
     
     init(network: SessionNetwork,
@@ -83,6 +85,9 @@ struct LobbyView: View {
                                    leave()
                                })
         }
+        .fullScreenCover(isPresented: $showNarratorDialog) {
+            narratorDialog
+        }
         .task {
             viewModel.openSession()
         }
@@ -139,7 +144,7 @@ struct LobbyView: View {
     @ViewBuilder
     private var hostButtons: some View {
         if viewModel.canStart {
-            Button("ابدأ اللعبة", action: viewModel.startGame)
+            Button("ابدأ اللعبة", action: askForNarrator)
                 .buttonStyle(.gold)
             
             Button("انسخ الكود", action: copyCode)
@@ -154,6 +159,44 @@ struct LobbyView: View {
         }
     }
     
+    // MARK: - Fahd's voice
+
+    // The host chooses which phone plays Fahd's voice, then the game starts
+    @ViewBuilder
+    private var narratorDialog: some View {
+        if isChoosingPlayer {
+            SamrahDialog(title: "من جوال مين؟",
+                         message: "اختر لاعب صوت جواله واضح وما يلبس سماعة") {
+                ForEach(viewModel.otherPlayers) { player in
+                    Button(player.name) { startGame(narratorID: player.id) }
+                        .buttonStyle(.gold)
+                }
+                Button("رجوع") { isChoosingPlayer = false }
+                    .buttonStyle(.purple)
+            }
+        } else {
+            SamrahDialog(title: "صوت فهد من جوالك؟",
+                         message: "يطلع من جوال واحد عشان ما تتداخل الأصوات. وأي لاعب يقدر يشغّله أو يوقفه من جواله أثناء اللعب.") {
+                Button("إيه، من جوالي") { startGame() }
+                    .buttonStyle(.gold)
+                Button("من جوال لاعب ثاني") { isChoosingPlayer = true }
+                    .buttonStyle(.purple)
+                Button("رجوع") { showNarratorDialog = false }
+                    .buttonStyle(.purple)
+            }
+        }
+    }
+
+    private func askForNarrator() {
+        isChoosingPlayer = false
+        showNarratorDialog = true
+    }
+
+    private func startGame(narratorID: UUID? = nil) {
+        showNarratorDialog = false
+        viewModel.startGame(narratorID: narratorID)
+    }
+
     private func copyCode() {
         UIPasteboard.general.string = viewModel.code
         showCopiedAlert = true

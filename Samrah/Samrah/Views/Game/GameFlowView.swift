@@ -101,6 +101,18 @@ struct GameFlowView: View {
                 })
             }
         }
+        // Stop or repeat Fahd's voice on this phone
+        .safeAreaInset(edge: .bottom) {
+            if store.canControlNarrator {
+                GameButton(title: store.isNarratorPlaying ? "إيقاف صوت فهد" : "إعادة صوت فهد",
+                           style: .secondary,
+                           action: toggleNarrator)
+                    .padding(.horizontal, 26)
+                    .padding(.bottom, 8)
+            }
+        }
+        // VoiceOver: a double tap with two fingers does the same
+        .accessibilityAction(.magicTap, toggleNarrator)
         .environment(store)
         .environment(\.layoutDirection, .rightToLeft)
         .animation(.easeInOut(duration: 0.25), value: store.phase)
@@ -128,6 +140,16 @@ struct GameFlowView: View {
                     GameButton(title: "غادر الجلسة", style: .secondary, action: leave)
                 }
             }
+        }
+    }
+
+    // MARK: - صوت فهد
+
+    private func toggleNarrator() {
+        if store.isNarratorPlaying {
+            store.stopNarration()
+        } else if store.canControlNarrator {
+            store.replayNarration()
         }
     }
 

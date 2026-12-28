@@ -96,8 +96,8 @@ final class NarratorPlayer {
             }
 
             canReplay = !key.isSecret
-            // A muted phone stays silent until its player asks for the sound
-            if !muted || usesHeadphones { start(sound) }
+            // A muted phone stays silent until its player asks for the sound. Secrets always play.
+            if !muted || key.isSecret { start(sound) }
             return sound.duration
         } catch {
             print("⚠️ خطأ في تشغيل الصوت: \(error)")
@@ -156,8 +156,8 @@ final class NarratorPlayer {
         if proximity.isNear { player?.play() }
     }
 
-    // Only the player hears it, so it never echoes with the other phones
-    var usesHeadphones: Bool {
+    // Headphones are already private, so secrets don't need the ear
+    private var usesHeadphones: Bool {
         let headphones: [AVAudioSession.Port] = [.headphones, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE]
         return AVAudioSession.sharedInstance().currentRoute.outputs
             .contains { headphones.contains($0.portType) }

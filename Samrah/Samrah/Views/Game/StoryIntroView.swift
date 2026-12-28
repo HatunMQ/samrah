@@ -43,7 +43,11 @@ struct StoryIntroView: View {
                 }
                 .scrollBounceBehavior(.basedOnSize)
 
-                GameButton(title: "ندخل الحارة") { store.enterNeighborhood() }
+                // Leaving early would cut the story for the whole room
+                GameButton(title: store.isNarratorPlaying ? "انتظر فهد يخلص" : "ندخل الحارة",
+                           isEnabled: !store.isNarratorPlaying) {
+                    store.enterNeighborhood()
+                }
             }
         }
     }
