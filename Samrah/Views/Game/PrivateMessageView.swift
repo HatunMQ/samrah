@@ -1,0 +1,37 @@
+//
+//  PrivateMessageView.swift
+//  Samrah
+//
+//  "عندك رسالة خاصة": قبل ما يسمع اللاعب دوره أو رسالة العصابة.
+//  الجوال يهز، واللاعب يرفعه لأذنه أو يلبس سماعته.
+//
+
+import SwiftUI
+
+struct PrivateMessageView: View {
+    let lines: [String]
+    let onReady: () -> Void
+    let onLeave: () -> Void
+
+    var body: some View {
+        GamePanelScreen(
+            artName: "private_phone",
+            fallbackSymbol: "iphone.radiowaves.left.and.right",
+            onLeave: onLeave
+        ) {
+            ScreenTitle(text: "عندك رسالة خاصة")
+            Spacer().frame(height: 24)
+            ForEach(lines, id: \.self) { ScreenBody(text: $0) }
+        } buttons: {
+            GameButton(title: "جاهز، اسمع الرسالة", action: onReady)
+        }
+    }
+}
+
+extension PrivateMessageView {
+    /// قبل كشف الدور
+    static let roleLines = [
+        "وصل دورك، ارفع جوالك لأذنك أو استخدم سماعاتك",
+        "تأكد إن صوت الراوي وقارئ الشاشة يوصلك لحالك"
+    ]
+}
