@@ -49,13 +49,14 @@ struct RoleInfo {
             artName = "role_gang_mask"
             fallbackSymbol = "theatermasks.fill"
         case .guardian:
-            title = "دورك كحارس حارة"
-            lines = ["تحمي كل أحد من الحارة، وتقدر تحمي نفسك", "غيّر اختيارك كل ليلة"]
+            title = "أنت حارس الحارة"
+            lines = ["كل ليلة تحمي واحد، وتقدر تحمي نفسك",
+                     "ما تقدر تحمي نفس الشخص ليلتين ورا بعض"]
             artName = "role_guard_shield"
             fallbackSymbol = "shield.lefthalf.filled"
         case .tracker:
-            title = "دورك كقصّاص الأثر"
-            lines = ["افحص لاعب واعرف فريقه فقط"]
+            title = "أنت قصّاص الأثر"
+            lines = ["كل ليلة تفحص لاعب، وتعرف هو من العصابة أو من أهل الحارة"]
             artName = "role_tracker_lens"
             fallbackSymbol = "magnifyingglass"
         case .citizen:

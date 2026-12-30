@@ -13,7 +13,7 @@ struct GuardianChooseView: View {
         if let lastProtected = store.lastProtected {
             text += " ما تقدر تختار \(lastProtected.name) ليلتين ورا بعض."
         }
-        return text
+        return text + " عندك \(store.session.soloChooseDuration.arabicDigits) ثانية."
     }
 
     var body: some View {
@@ -60,7 +60,7 @@ struct TrackerChooseView: View {
     var body: some View {
         PickPlayerView(
             title: "مين تبي تفحص؟",
-            message: "اختر لاعب، بنقول لك فريقه بس",
+            message: "اختر لاعب، بنقول لك فريقه بس. عندك \(store.session.soloChooseDuration.arabicDigits) ثانية.",
             artName: "role_tracker_lens",
             fallbackSymbol: "magnifyingglass",
             players: store.choosablePlayers,

@@ -3,7 +3,7 @@ import Foundation
 // Connects the game screens to the session network
 @MainActor
 final class NetworkGameSession: GameSessionService {
-    let gangChooseDuration = 30
+    let gangChooseDuration = 45
     let soloChooseDuration = 45
     private(set) var myAssignment: RoleAssignment
     

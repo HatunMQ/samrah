@@ -2,7 +2,7 @@
 //  GameScreenParts.swift
 //  Samrah
 //
-//  قطع تتكرر في كل شاشات اللعبة: رقم الجولة، العداد، الرسمة، والكرت.
+//  قطع تتكرر في كل شاشات اللعبة: العداد، الرسمة، والكرت.
 //  زر المغادرة موجود في LeaveButton.swift
 //
 
@@ -55,29 +55,30 @@ struct ArtImage: View {
     }
 }
 
-// MARK: - الشريط اللي فوق (مغادرة + الجولة / العداد)
+// MARK: - الشريط اللي فوق (مغادرة + العداد)
 
 struct GameTopBar: View {
-    var round: Int? = nil
+    @Environment(GameStore.self) private var store
     var timer: (text: String, seconds: Int)? = nil
     let onLeave: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                LeaveButton(action: onLeave)
-                Spacer()
-                if let round {
-                    Text("الجولة \(round.arabicDigits)")
-                        .font(.samrahSmallButton)
-                        .foregroundStyle(Color.samrahText)
+                // The phone is at the ear, so a touch by mistake can't leave the game.
+                // Its space stays, so nothing on the screen moves.
+                if store.isHearingSecret {
+                    LeaveButton(action: onLeave).hidden()
+                } else {
+                    LeaveButton(action: onLeave)
                 }
+                Spacer()
             }
             if let timer {
                 TimerBadge(text: timer.text, secondsLeft: timer.seconds)
             }
         }
-        .environment(\.layoutDirection, .leftToRight) // المغادرة يسار والجولة يمين زي التصميم
+        .environment(\.layoutDirection, .leftToRight) // المغادرة يسار زي التصميم
         .padding(.horizontal, 26)
         .padding(.vertical, 16)
     }
@@ -89,7 +90,6 @@ struct GamePanelScreen<Content: View, Buttons: View>: View {
     let artName: String
     let fallbackSymbol: String
     var artSize: CGFloat = 100
-    var round: Int? = nil
     var timer: (text: String, seconds: Int)? = nil
     let onLeave: () -> Void
     @ViewBuilder let content: () -> Content
@@ -106,7 +106,7 @@ struct GamePanelScreen<Content: View, Buttons: View>: View {
                         .padding(.top, 45)
                         .padding(.bottom, 30)
                 }
-                GameTopBar(round: round, timer: timer, onLeave: onLeave)
+                GameTopBar(timer: timer, onLeave: onLeave)
             }
             .frame(minHeight: 162, alignment: .top)
         } content: {
@@ -134,9 +134,10 @@ struct CardScreen<Content: View>: View {
     let fallbackSymbol: String
     // The house sits directly on the card
     var artTouchesCard = false
-    let buttonTitle: String
+    // Without a title there is no button, and the game moves on by itself
+    var buttonTitle: String? = nil
     var isButtonEnabled = true
-    let onButton: () -> Void
+    var onButton: () -> Void = {}
     let onLeave: () -> Void
     @ViewBuilder let content: () -> Content
 
@@ -160,8 +161,10 @@ struct CardScreen<Content: View>: View {
             ScrollView {
                 VStack(spacing: 24) {
                     content()
-                    GameButton(title: buttonTitle, isEnabled: isButtonEnabled, action: onButton)
-                        .padding(.top, 8)
+                    if let buttonTitle {
+                        GameButton(title: buttonTitle, isEnabled: isButtonEnabled, action: onButton)
+                            .padding(.top, 8)
+                    }
                 }
                 .padding(.horizontal, 25)
                 .padding(.vertical, 32)

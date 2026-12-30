@@ -9,7 +9,6 @@
 import SwiftUI
 
 struct PrivateMessageView: View {
-    var round: Int? = nil
     let lines: [String]
     let onReady: () -> Void
     let onLeave: () -> Void
@@ -18,7 +17,6 @@ struct PrivateMessageView: View {
         GamePanelScreen(
             artName: "private_phone",
             fallbackSymbol: "iphone.radiowaves.left.and.right",
-            round: round,
             onLeave: onLeave
         ) {
             ScreenTitle(text: "عندك رسالة خاصة")
@@ -35,10 +33,5 @@ extension PrivateMessageView {
     static let roleLines = [
         "وصل دورك، ارفع جوالك لأذنك أو استخدم سماعاتك",
         "تأكد إن صوت الراوي وقارئ الشاشة يوصلك لحالك"
-    ]
-    /// قبل رسالة العصابة
-    static let gangLines = [
-        "ارفع جوالك لأذنك أو استخدم سماعاتك",
-        "تأكد إن صوت الراوي وقارئ الشاشة يوصلك لحالك قبل ما تسمع الرسالة"
     ]
 }

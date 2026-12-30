@@ -17,12 +17,6 @@ struct SunriseView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("الجولة \(store.round.arabicDigits)")
-                    .font(.samrahSmallButton)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
-                    .frame(minHeight: 45)
-                    .glassEffect(.regular.tint(.samrahPurpleButton), in: .rect(cornerRadius: 19))
                 Spacer()
                 LeaveButton(action: onLeave)
             }
@@ -35,14 +29,12 @@ struct SunriseView: View {
                 ScrollView {
                     VStack(spacing: 24) {
                         ScreenTitle(text: "طلع الصباح")
-                        ScreenBody(text: "يا أهل الحارة عرفتو وش صار الليلة")
+                        ScreenBody(text: "اصحوا يا أهل الحارة")
                     }
                     .padding(.top, 12)
                     .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
-
-                ContinueButton(title: "وش صار؟")
             }
             .padding(.horizontal, 26)
             .padding(.vertical, 24)
@@ -92,7 +84,7 @@ struct NightResultView: View {
         switch store.nightResult {
         case .playerOut:    return "دوره يبقى سر لين تنتهي اللعبة"
         case .protected:    return "حارس الحارة حمى اللاعب المستهدف"
-        case .nobodyChosen: return "العصابة ما اتفقت على أحد"
+        case .nobodyChosen: return "العصابة ما اختارت أحد"
         }
     }
 
@@ -100,14 +92,13 @@ struct NightResultView: View {
         GamePanelScreen(
             artName: "day_sun",
             fallbackSymbol: "sun.max.fill",
-            round: store.round,
             onLeave: onLeave
         ) {
             ScreenTitle(text: title)
             Spacer().frame(height: 24)
             ScreenBody(text: subtitle)
         } buttons: {
-            ContinueButton(title: "متابعة")
+            EmptyView()
         }
     }
 }
@@ -125,13 +116,13 @@ struct DiscussionView: View {
             timer: (store.timerText, store.secondsLeft),
             onLeave: onLeave
         ) {
-            ScreenTitle(text: "وش سمعتوا؟")
+            ScreenTitle(text: "وقت النقاش")
             Spacer().frame(height: 24)
             if store.isOut {
                 ScreenBody(text: "أنت طلعت من اللعبة، اسمع نقاشهم بصمت ولا تكشف دورك")
             } else {
-                ScreenBody(text: "عندكم دقيقتين للنقاش كل واحد يقول مين يشك بالثاني وليه")
-                ScreenBody(text: "خلصتوا قبل الوقت؟ اضغطوا تجاوز النقاش")
+                ScreenBody(text: "عندكم دقيقتين، كل واحد يقول مين يشك فيه وليه")
+                ScreenBody(text: "إذا خلصتوا قبل الوقت اضغطوا تجاوز النقاش")
             }
             if store.skipCount > 0 {
                 ScreenBody(text: store.skipText)
@@ -156,8 +147,9 @@ struct VoteView: View {
 
     var body: some View {
         PickPlayerView(
-            title: store.isRevote ? "تعادل التصويت" : "انتهى النقاش تشك في مين؟",
-            message: store.isRevote ? "صوّت مرّة ثانية بين المتعادلين فقط" : "صوتك سرّي اختر اسم واحد",
+            title: store.isRevote ? "تعادل التصويت" : "انتهى النقاش، تشك في مين؟",
+            message: (store.isRevote ? "صوّت مرّة ثانية بين المتعادلين فقط." : "صوتك سرّي، اختر اسم واحد.")
+                + " عندك \(GameTimes.vote.arabicDigits) ثانية.",
             artName: "header_people",
             fallbackSymbol: "person.3.fill",
             players: store.candidates,
@@ -190,9 +182,6 @@ struct VoteDoneView: View {
         CardScreen(
             artName: "header_people",
             fallbackSymbol: "person.3.fill",
-            buttonTitle: store.isReady ? ContinueButton.waitingTitle : "إظهار النتيجة",
-            isButtonEnabled: store.votingIsOver && !store.isReady,
-            onButton: { store.continueWithOthers() },
             onLeave: onLeave
         ) {
             ScreenTitle(text: title)
@@ -236,9 +225,6 @@ struct VoteResultView: View {
         CardScreen(
             artName: someoneIsOut ? "header_people" : "night_moon",
             fallbackSymbol: someoneIsOut ? "person.3.fill" : "moon.stars.fill",
-            buttonTitle: store.isReady ? ContinueButton.waitingTitle : "متابعة",
-            isButtonEnabled: !store.isReady,
-            onButton: { store.continueWithOthers() },
             onLeave: onLeave
         ) {
             ScreenTitle(text: title)
@@ -292,17 +278,12 @@ struct GameOverView: View {
     var body: some View {
         PanelScreen {
             VStack(spacing: 8) {
-                Text("نهاية اللعبة")
-                    .font(.samrahSmallButton)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 42)
-
                 // Hidden with very large text to leave room for the buttons
                 if !typeSize.isAccessibilitySize {
                     ArtImage(name: "trophy", fallbackSymbol: "trophy.fill")
                 }
             }
-            .padding(.top, 20)
+            .padding(.top, 50)
         } content: {
             VStack(spacing: 12) {
                 ScrollView {

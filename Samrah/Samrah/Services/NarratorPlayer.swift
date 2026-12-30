@@ -23,12 +23,13 @@ enum AudioKey: String, CaseIterable {
     case nightFirst          = "night_first"           // دخول أول ليل بس
     case nightStart          = "night_start"           // دخول الليل بقية الجولات
     case gangWake            = "gang_wake"             // وقت صحصحة العصابة
-    case gangChooseFirst     = "gang_choose_first_1"   // شرح الاختيار للعصابة أول ليلة بس (خيار ١)
     case gangSleep           = "gang_sleep"            // وقت نوم العصابة
     case guardianWake        = "guard_wake"            // جاء دور حارس الحارة
+    case guardianSleep       = "guard_sleep"           // وقت نوم الحارس
     case trackerWake         = "tracker_wake"          // جاء دور قصّاص الأثر
     case trackerRight        = "tracker_right"         // اللي فحصه من العصابة
     case trackerWrong        = "tracker_wrong"         // اللي فحصه من أهل الحارة
+    case trackerSleep        = "tracker_sleep"         // وقت نوم قصّاص الأثر
     case morning             = "morning"               // طلع الصباح
     case nightResult         = "night_result"          // أحد طلع الليلة
     case noOneOut            = "no_one"                // ما أحد طلع
@@ -36,17 +37,28 @@ enum AudioKey: String, CaseIterable {
     case voting              = "voting"                // بداية التصويت
     case votedOut            = "voted_out"             // أهل الحارة طلّعوا أحد
     case tie                 = "tie"                   // تعادل مرة ثانية
-    case voteAgain           = "vote_again"            // ⏳ ما وصل للحين: تعادل التصويت، صوّتوا مرة ثانية
-    case gangWins            = "gang_wins"             // ⏳ ما وصل للحين: فازت العصابة
-    case citizensWin         = "citizens_win"          // ⏳ ما وصل للحين: فازوا أهل الحارة
+    case noVotes             = "no_votes"              // ما أحد صوّت
+    case voteAgain           = "vote_again"            // تعادل التصويت، صوّتوا مرة ثانية
+    case gangWins            = "gang_wins"             // فازت العصابة
+    case citizensWin         = "citizens_win"          // فازوا أهل الحارة
+    case winMusic            = "win_music"             // موسيقى الفوز، قبل كلام فهد
 
     var fileName: String { rawValue }
+
+    /// The sound that sends a role back to sleep
+    static func sleep(of role: Role) -> AudioKey {
+        switch role {
+        case .guardian: return .guardianSleep
+        case .tracker:  return .trackerSleep
+        case .gang, .citizen: return .gangSleep
+        }
+    }
 
     /// Secret audio plays from the earpiece, so only the player hears it
     var isSecret: Bool {
         switch self {
-        case .privateMessage, .soundTest, .roleGang, .roleGuardian, .roleTracker, .roleCitizen,
-             .gangChooseFirst, .trackerRight, .trackerWrong:
+        case .soundTest, .roleGang, .roleGuardian, .roleTracker, .roleCitizen,
+             .trackerRight, .trackerWrong:
             return true
         default:
             return false
@@ -64,6 +76,8 @@ final class NarratorPlayer {
 
     @ObservationIgnored private var player: AVAudioPlayer?
     @ObservationIgnored private var finishTask: Task<Void, Never>?
+    @ObservationIgnored private var music: AVAudioPlayer?
+    @ObservationIgnored private var musicTask: Task<Void, Never>?
     @ObservationIgnored private let proximity = ProximityService()
     private let extensions = ["mp3", "m4a", "wav"]
 
@@ -78,13 +92,15 @@ final class NarratorPlayer {
         stop()
         guard let url = url(for: key) else {
             print("🔇 صوت الراوي مو موجود بعد: \(key.fileName)")
+            // The button still shows, so all phones look the same
+            canReplay = !key.isSecret
             return 0
         }
         do {
             try prepareSpeaker(for: key)
             let sound = try AVAudioPlayer(contentsOf: url)
-            // The settings turn off all of Fahd's voice, secrets too
-            guard SettingsStore().isOn(.narrator) else { return sound.duration }
+            // The settings turn off secrets here. For the public voice, GameStore mutes it.
+            guard !key.isSecret || SettingsStore().isOn(.narrator) else { return sound.duration }
 
             sound.prepareToPlay()
             player = sound
@@ -126,6 +142,9 @@ final class NarratorPlayer {
     /// Stops the sound, but it can still be replayed
     func silence() {
         finishTask?.cancel()
+        musicTask?.cancel()
+        music?.stop()
+        music = nil
         player?.pause()
         isPlaying = false
     }
@@ -136,6 +155,39 @@ final class NarratorPlayer {
         player = nil
         canReplay = false
         proximity.stopMonitoring()
+    }
+
+    // MARK: - موسيقى الفوز
+    /// A short tune plays first, then Fahd says who won
+    func playWin(_ key: AudioKey, muted: Bool) {
+        stop()
+        if muted { return }
+
+        // Without the tune, Fahd speaks right away
+        guard SettingsStore().isOn(.soundEffects),
+              let musicURL = url(for: .winMusic),
+              let music = try? AVAudioPlayer(contentsOf: musicURL),
+              (try? prepareSpeaker(for: key)) != nil else {
+            play(key)
+            return
+        }
+
+        self.music = music
+        music.play()
+        musicTask = Task { [weak self] in
+            // The tune is fading out by now
+            try? await Task.sleep(for: .seconds(3))
+            if Task.isCancelled { return }
+            self?.speakAfterMusic(key)
+        }
+    }
+
+    // Doesn't stop the tune, so its end isn't cut
+    private func speakAfterMusic(_ key: AudioKey) {
+        guard let url = url(for: key),
+              let voice = try? AVAudioPlayer(contentsOf: url) else { return }
+        player = voice
+        start(voice)
     }
 
     // MARK: - الصوت السري
@@ -168,6 +220,8 @@ final class NarratorPlayer {
         let audioSession = AVAudioSession.sharedInstance()
         if key.isSecret {
             try audioSession.setCategory(.playAndRecord, mode: .default, options: [.allowBluetoothA2DP])
+            // iOS turns vibrations off in this mode unless we ask for them
+            try audioSession.setAllowHapticsAndSystemSoundsDuringRecording(true)
         } else {
             try audioSession.setCategory(.playback, mode: .spokenAudio)
         }

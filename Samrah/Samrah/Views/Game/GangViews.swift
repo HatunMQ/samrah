@@ -22,18 +22,21 @@ struct GangChooseView: View {
 
     var body: some View {
         GamePanelScreen(
-            artName: "",
-            fallbackSymbol: "",
+            artName: "role_gang_mask",
+            fallbackSymbol: "theatermasks.fill",
             timer: (store.timerText, store.secondsLeft),
             onLeave: onLeave
         ) {
             ScreenTitle(text: store.isSoloGang ? "مين تختار؟" : "مين تختارون؟")
             ScreenBody(text: store.isSoloGang
-                       ? "اختار لاعب واحد خلال \(store.chooseDuration.arabicDigits) ثانية"
-                       : "اتفقوا على لاعب واحد خلال \(store.chooseDuration.arabicDigits) ثانية")
+                       ? "اختار لاعب يطلع من اللعبة الليلة، عندك \(store.chooseDuration.arabicDigits) ثانية"
+                       : "اتفقوا على لاعب يطلع من اللعبة الليلة، عندكم \(store.chooseDuration.arabicDigits) ثانية")
+            if !store.isSoloGang {
+                ScreenBody(text: "ربعك: \(store.partnerNames)")
+            }
             // تنزل لو كثروا اللاعبين
             LazyVGrid(columns: columns, spacing: 10) {
-                ForEach(store.choosablePlayers) { player in
+                ForEach(store.gangTargets) { player in
                     PlayerTile(
                         player: player,
                         isSelected: store.myChoice == player,
@@ -127,8 +130,8 @@ struct GangWaitingView: View {
 
     var body: some View {
         GamePanelScreen(
-            artName: "",
-            fallbackSymbol: "",
+            artName: "role_gang_mask",
+            fallbackSymbol: "theatermasks.fill",
             timer: (store.timerText, store.secondsLeft),
             onLeave: onLeave
         ) {
@@ -168,7 +171,9 @@ struct GangTimeUpView: View {
     var body: some View {
         ResultCardScreen(
             title: "انتهى الوقت",
-            message: "ما صار اتفاق هالليلة",
+            message: store.isSoloGang
+                ? "ما اخترت أحد، فما أحد يطلع الليلة"
+                : "ما اتفقتوا على أحد، فما أحد يطلع الليلة",
             buttonTitle: "متابعة",
             onButton: { store.continueAfterTimeUp() },
             onLeave: onLeave
@@ -176,7 +181,7 @@ struct GangTimeUpView: View {
     }
 }
 
-/// كرت النتيجة (اتفقتوا / انتهى الوقت) مع رسمة البيت
+/// كرت النتيجة (اتفقتوا / انتهى الوقت) مع قناع العصابة
 struct ResultCardScreen: View {
     let title: String
     let message: String
@@ -186,9 +191,8 @@ struct ResultCardScreen: View {
 
     var body: some View {
         CardScreen(
-            artName: "role_house",
-            fallbackSymbol: "house.fill",
-            artTouchesCard: true,
+            artName: "role_gang_mask",
+            fallbackSymbol: "theatermasks.fill",
             buttonTitle: buttonTitle,
             onButton: onButton,
             onLeave: onLeave

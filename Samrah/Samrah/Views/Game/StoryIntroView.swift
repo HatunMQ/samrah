@@ -8,7 +8,6 @@
 import SwiftUI
 
 struct StoryIntroView: View {
-    @Environment(GameStore.self) private var store
     let onLeave: () -> Void
 
     var body: some View {
@@ -42,12 +41,6 @@ struct StoryIntroView: View {
                     .frame(maxWidth: .infinity)
                 }
                 .scrollBounceBehavior(.basedOnSize)
-
-                // Leaving early would cut the story for the whole room
-                GameButton(title: store.isNarratorPlaying ? "انتظر فهد يخلص" : "ندخل الحارة",
-                           isEnabled: !store.isNarratorPlaying) {
-                    store.enterNeighborhood()
-                }
             }
         }
     }

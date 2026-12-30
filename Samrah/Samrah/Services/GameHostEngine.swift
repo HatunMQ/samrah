@@ -240,8 +240,7 @@ final class GameHostEngine {
 
         // Time for the gang to read its result
         guard await wait(5) else { return false }
-        sendToAll(.gangSleep)
-        return await wait(Self.duration(of: .gangSleep) + 1)
+        return await endTurn(of: .gang)
     }
 
     /// أول واحد من العصابة يبدأ العداد
@@ -274,8 +273,15 @@ final class GameHostEngine {
         guard await wait(Self.duration(of: narration) + chooseTime, until: { turnIsDone }) else { return false }
         currentTurn = nil
 
-        // Time to read the result before the next turn
-        return await wait(turnIsDone ? 12 : 1)
+        // Time to read the result, then everyone sees that the role went to sleep
+        guard await wait(turnIsDone ? 12 : 1) else { return false }
+        return await endTurn(of: role)
+    }
+
+    /// All phones show the same screen, so nobody knows who just played
+    private func endTurn(of role: Role) async -> Bool {
+        sendToAll(.turnEnded(role))
+        return await showScreen(for: 4, narration: .sleep(of: role))
     }
 
     private func receiveProtection(of targetID: String, from playerID: String) {
@@ -298,13 +304,15 @@ final class GameHostEngine {
 
     private func showNightResult(_ result: NightResult) async -> Bool {
         sendToAll(.nightEnded(result))
-        guard await waitForEveryone(after: .morning) else { return false }
+        guard await showScreen(for: 4, narration: .morning) else { return false }
 
+        var narration = AudioKey.noOneOut
         if case .playerOut(let playerID) = result {
             outIDs.insert(playerID)
+            narration = .nightResult
         }
         sendToAll(.showNightResult)
-        return await waitForEveryone(after: .nightResult)
+        return await showScreen(for: 7, narration: narration)
     }
 
     // MARK: - النهار: النقاش ثم التصويت
@@ -347,8 +355,9 @@ final class GameHostEngine {
                          until: { livingIDs.isSubset(of: votes.keys) }) else { return nil }
         candidateIDs = []
 
+        // A short pause, then the result
         sendToAll(.votingEnded)
-        guard await waitForEveryone(after: nil) else { return nil }
+        guard await wait(2) else { return nil }
 
         // Votes for a player who left don't count
         let counts = Dictionary(grouping: votes.values.filter { livingIDs.contains($0) }) { $0 }
@@ -364,11 +373,18 @@ final class GameHostEngine {
     }
 
     private func showVoteResult(_ result: VoteResult) async -> Bool {
-        if case .playerOut(let playerID) = result {
+        let narration: AudioKey
+        switch result {
+        case .playerOut(let playerID):
             outIDs.insert(playerID)
+            narration = .votedOut
+        case .tie:
+            narration = .tie
+        case .nobodyVoted:
+            narration = .noVotes
         }
         sendToAll(.voteEnded(result))
-        return await waitForEveryone(after: .votedOut)
+        return await showScreen(for: 7, narration: narration)
     }
 
     // MARK: - الوقت
@@ -377,11 +393,9 @@ final class GameHostEngine {
         NarratorPlayer.shared.duration(of: key)
     }
 
-    /// Moves on when every living player pressed the button, or after 30 seconds
-    private func waitForEveryone(after narration: AudioKey?) async -> Bool {
-        readyIDs = []
-        let seconds = 30 + (narration.map { Self.duration(of: $0) } ?? 0)
-        return await wait(seconds, until: { livingIDs.isSubset(of: readyIDs) })
+    /// Keeps a screen long enough to read it, or until Fahd finishes if he takes longer
+    private func showScreen(for seconds: Double, narration: AudioKey) async -> Bool {
+        await wait(max(seconds, Self.duration(of: narration) + 1))
     }
 
     /// Waits until the time is up or the condition is met. Returns false if the game was stopped.

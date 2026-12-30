@@ -12,10 +12,10 @@ enum Haptics {
     private static var isEnabled: Bool { SettingsStore().isOn(.vibration) }
 
     /// وصلتك رسالة خاصة / دورك
+    /// One gentle tap: something is about to happen
     static func privateMessage() {
         guard isEnabled else { return }
-        let generator = UINotificationFeedbackGenerator()
-        generator.notificationOccurred(.warning)
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred()
     }
 
     /// اختيار لاعب

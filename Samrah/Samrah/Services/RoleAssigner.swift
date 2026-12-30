@@ -15,11 +15,13 @@ enum RoleRules {
     /// العصابة: ثلث اللاعبين بدون كسور (٤ = ١، ٦ = ٢، ٩ = ٣) — اقتراح لمياء
     static func gangCount(players: Int) -> Int { max(1, players / 3) }
 
-    // The guardian joins from 6 players
-    static func hasGuardian(players: Int) -> Bool { players >= 6 }
-
-    // The tracker joins from 7 players
-    static func hasTracker(players: Int) -> Bool { players >= 7 }
+//    // The guardian joins from 6 players
+//    static func hasGuardian(players: Int) -> Bool { players >= 6 }
+//
+//    // The tracker joins from 7 players
+//    static func hasTracker(players: Int) -> Bool { players >= 7 }
+    static func hasGuardian(players: Int) -> Bool { players >= 4 }
+    static func hasTracker(players: Int) -> Bool { players >= 4 }
 }
 
 enum RoleAssigner {

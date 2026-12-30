@@ -56,10 +56,6 @@ struct GameFlowView: View {
                 NightStartView(onLeave: leave)
             case .gangWake:
                 RoleCallView(roleName: "العصابة", onLeave: leave)
-            case .gangPrivateMessage:
-                PrivateMessageView(lines: PrivateMessageView.gangLines,
-                                   onReady: { store.listenToGangMessage() },
-                                   onLeave: leave)
             case .gangChoose:
                 GangChooseView(onLeave: leave)
             case .gangWaiting:
@@ -69,17 +65,19 @@ struct GameFlowView: View {
             case .gangTimeUp:
                 GangTimeUpView(onLeave: leave)
             case .guardianWake:
-                RoleCallView(roleName: "حارس الحارة", onLeave: leave)
+                RoleCallView(roleName: "حارِس الحارة", onLeave: leave)
             case .guardianChoose:
                 GuardianChooseView(onLeave: leave)
             case .guardianDone:
                 GuardianDoneView(onLeave: leave)
             case .trackerWake:
-                RoleCallView(roleName: "قصاص الأثر", onLeave: leave)
+                RoleCallView(roleName: "قصّاص الأثر", onLeave: leave)
             case .trackerChoose:
                 TrackerChooseView(onLeave: leave)
             case .trackerResult:
                 TrackerResultView(onLeave: leave)
+            case .asleep:
+                AsleepView(onLeave: leave)
             case .sunrise:
                 SunriseView(onLeave: leave)
             case .nightResult:

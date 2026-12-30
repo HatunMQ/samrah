@@ -15,7 +15,6 @@ enum GamePhase: String, Codable {
     case roleWaiting                // ننتظر الباقين يفهمون أدوارهم
     case nightStart                 // حلّ الليل
     case gangWake                   // جاء دور العصابة
-    case gangPrivateMessage         // عندك رسالة خاصة (للعصابة)
     case gangChoose                 // مين تختارون؟
     case gangWaiting                // بانتظار الاتفاق
     case gangAgreed                 // اتفقتوا (وقت نوم العصابة)
@@ -26,6 +25,7 @@ enum GamePhase: String, Codable {
     case trackerWake
     case trackerChoose
     case trackerResult
+    case asleep                     // خلص دورك، غمّض عيونك
     case sunrise                    // طلع الصباح
     case nightResult                // فلان طلع الليلة / ما أحد طلع
     case discussion                 // وش سمعتوا؟

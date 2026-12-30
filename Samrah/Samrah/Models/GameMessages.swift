@@ -85,10 +85,9 @@ nonisolated enum GameMessage: Codable, Equatable {
     case gangChoicesUpdate(GangChoicesUpdate)
     case gangResult(GangResult)
 
-    // Host to everyone: the gang goes back to sleep
-    case gangSleep
-    // Host to everyone: it is this role's turn
+    // Host to everyone: it is this role's turn, then it goes back to sleep
     case turnStarted(Role)
+    case turnEnded(Role)
 
     // Guardian to host, and tracker to host
     case guardianChoice(targetID: String)

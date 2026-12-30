@@ -13,7 +13,8 @@ import UIKit
 @Observable
 final class GameStore {
 
-    /// Fahd's public voice plays from this phone. Starts on for the phone the host chose.
+    /// Fahd's public voice plays from this phone.
+    /// Starts on for the phone the host chose, unless its settings turn him off.
     private var isFahdOn = false
 
     // MARK: - الحالة
@@ -34,6 +35,8 @@ final class GameStore {
     /// The guardian can't protect this player two nights in a row
     private(set) var lastProtected: Player?
     private(set) var inspectedIsGang = false
+    /// The role that just finished its turn. Every phone shows it.
+    private(set) var sleepingRole: Role = .gang
 
     // النهار
     /// Players who are out of the game
@@ -45,7 +48,6 @@ final class GameStore {
     private(set) var skipTotal = 0
     private(set) var candidates: [Player] = []
     private(set) var isRevote = false
-    private(set) var votingIsOver = false
     private(set) var voteResult: VoteResult = .nobodyVoted
     /// I pressed the button and wait for the others
     private(set) var isReady = false
@@ -75,6 +77,7 @@ final class GameStore {
         session.myAssignment.gangPartners.filter { !outIDs.contains($0.id) }
     }
     var isSoloGang: Bool { gangPartners.isEmpty }
+    var partnerNames: String { gangPartners.map(\.name).joined(separator: " و") }
     var chooseDuration: Int { session.gangChooseDuration }
 
     /// True after I'm out. I follow the game but can't choose or vote.
@@ -84,6 +87,8 @@ final class GameStore {
     var livingPlayers: [Player] { session.players.filter { !outIDs.contains($0.id) } }
     /// الكل إلا أنا
     var choosablePlayers: [Player] { livingPlayers.filter { $0 != me } }
+    /// The gang can't choose its own members
+    var gangTargets: [Player] { choosablePlayers.filter { !gangPartners.contains($0) } }
 
     // MARK: - رسايل المضيف
 
@@ -91,11 +96,12 @@ final class GameStore {
     func start() {
         guard !hasStarted else { return }
         hasStarted = true
-        isFahdOn = session.narratorID == me.id
+        isFahdOn = session.narratorID == me.id && SettingsStore().isOn(.narrator)
         session.onMessage = { [weak self] message in
             self?.receive(message)
         }
-        go(to: .storyIntro)
+
+        tellStory()
     }
 
     private func receive(_ message: GameMessage) {
@@ -107,11 +113,12 @@ final class GameStore {
             gangChoicesChanged(update)
         case .gangResult(let result):
             gangResultArrived(result)
-        case .gangSleep:
-            // Everyone hears it, so the sound doesn't reveal the gang
-            narrateToRoom(.gangSleep)
         case .turnStarted(let role):
             beginTurn(of: role)
+        case .turnEnded(let role):
+            stopTimer()
+            sleepingRole = role
+            go(to: .asleep)
         case .trackerResult(let isGang):
             inspectedIsGang = isGang
             go(to: .trackerResult)
@@ -136,6 +143,7 @@ final class GameStore {
             voteResultArrived(result)
         case .gameEnded(let winner, let players):
             stopTimer()
+            Haptics.success()
             self.winner = winner
             finalPlayers = players
             go(to: .gameOver)
@@ -158,8 +166,16 @@ final class GameStore {
         return narrate(for: newPhase)
     }
 
-    // سرد القصة ← ندخل الحارة
-    func enterNeighborhood() {
+    /// The story ends for everyone at the same time
+    private func tellStory() {
+        let duration = go(to: .storyIntro)
+        scheduleAdvance(after: max(duration, 12) + 1) { [weak self] in
+            self?.enterNeighborhood()
+        }
+    }
+
+    // سرد القصة ← عندك رسالة خاصة
+    private func enterNeighborhood() {
         Haptics.privateMessage()
         go(to: .rolePrivateMessage)
     }
@@ -175,8 +191,17 @@ final class GameStore {
         session.sendToHost(.roleUnderstood)
     }
 
+    /// Back to the screen everyone else sees, with the same button for Fahd's voice
+    private func returnToRoom(_ roomPhase: GamePhase, sound: AudioKey) {
+        phase = roomPhase
+        // Loads the sound without playing it
+        NarratorPlayer.shared.play(sound, muted: true)
+    }
+
     // المضيف: الكل جاهز ← حلّ الليل
     private func beginNight() {
+        // Every phone taps. At night no phone vibrates alone, or it would give its player away.
+        Haptics.privateMessage()
         let duration = go(to: .nightStart)
         // ننتقل لدور العصابة بعد ما يخلص الراوي.
         scheduleAdvance(after: max(duration, 3) + 1) { [weak self] in
@@ -189,13 +214,12 @@ final class GameStore {
     private func gangWakeArrived(after wakeDuration: TimeInterval) {
         guard myRole == .gang, !isOut else { return } // الباقين ينتظرون
         scheduleAdvance(after: max(wakeDuration, 2) + 0.5) { [weak self] in
-            Haptics.privateMessage()
-            self?.go(to: .gangPrivateMessage)
+            self?.beginGangChoice()
         }
     }
 
-    // رسالة العصابة ← جاهز، اسمع الرسالة ← مين تختارون؟
-    func listenToGangMessage() {
+    // جاء دور العصابة ← مين تختارون؟
+    private func beginGangChoice() {
         myChoice = nil
         partnerChoices = [:]
         agreedTarget = nil
@@ -221,11 +245,22 @@ final class GameStore {
     var isNarratorPlaying: Bool { NarratorPlayer.shared.isPlaying }
 
     /// This screen has a public sound the player can play or stop
-    var canControlNarrator: Bool { NarratorPlayer.shared.canReplay }
+    var canControlNarrator: Bool { phase != .gameOver && NarratorPlayer.shared.canReplay }
+
+    /// The phone is at the player's ear for a secret message
+    var isHearingSecret: Bool {
+        switch phase {
+        case .rolePrivateMessage, .roleReveal, .trackerResult:
+            return true
+        default:
+            return false
+        }
+    }
 
     func select(_ player: Player) {
         myChoice = player
-        Haptics.selection()
+        // Only by day, when everyone is choosing
+        if phase == .voteChoose { Haptics.selection() }
     }
 
     // MARK: - اتفاق العصابة
@@ -241,7 +276,7 @@ final class GameStore {
     }
 
     func changeChoice() {
-        phase = .gangChoose   // بدون ما يعيد شرح الراوي
+        phase = .gangChoose
     }
 
     private func gangChoicesChanged(_ update: GangChoicesUpdate) {
@@ -260,27 +295,25 @@ final class GameStore {
     }
 
     private func gangResultArrived(_ result: GangResult) {
-        guard [.gangPrivateMessage, .gangChoose, .gangWaiting].contains(phase) else { return }
+        guard [.gangChoose, .gangWaiting].contains(phase) else { return }
         stopTimer()
         switch result {
         case .agreed(let targetID):
             agreedTarget = player(withID: targetID)
-            Haptics.success()
             go(to: .gangAgreed)
         case .timeUp:
-            Haptics.failure()
             go(to: .gangTimeUp)
         }
     }
 
     // اتفقتوا ← إخفاء الاختيار
     func hideChoice() {
-        phase = .gangWake
+        returnToRoom(.gangWake, sound: .gangWake)
     }
 
     // انتهى الوقت ← متابعة
     func continueAfterTimeUp() {
-        phase = .gangWake
+        returnToRoom(.gangWake, sound: .gangWake)
     }
 
     /// هل فيه أحد من ربعي اختار هاللاعب؟ (للعرض في الشبكة)
@@ -316,7 +349,6 @@ final class GameStore {
         guard myRole == role, !isOut else { return } // الباقين ينتظرون
         scheduleAdvance(after: max(duration, 2) + 0.5) { [weak self] in
             guard let self else { return }
-            Haptics.privateMessage()
             self.go(to: isGuardian ? .guardianChoose : .trackerChoose)
             self.startTimer(seconds: self.session.soloChooseDuration)
         }
@@ -327,13 +359,12 @@ final class GameStore {
         stopTimer()
         protectedTonight = myChoice
         session.sendToHost(.guardianChoice(targetID: myChoice.id))
-        Haptics.success()
         go(to: .guardianDone)
     }
 
     // تمت الحماية ← إخفاء الاختيار
     func hideProtection() {
-        phase = .guardianWake
+        returnToRoom(.guardianWake, sound: .guardianWake)
     }
 
     /// The host replies with the result
@@ -345,13 +376,14 @@ final class GameStore {
 
     // نتيجة الفحص ← إخفاء النتيجة
     func hideInspection() {
-        NarratorPlayer.shared.stop()
-        phase = .trackerWake
+        returnToRoom(.trackerWake, sound: .trackerWake)
     }
 
     // MARK: - نهاية الليل
 
     private func endNight(_ result: NightResult) {
+        // Every phone taps, so everyone knows the night is over
+        Haptics.privateMessage()
         stopTimer()
         lastProtected = protectedTonight
         protectedTonight = nil
@@ -385,7 +417,6 @@ final class GameStore {
     private func beginVoting(between candidateIDs: [String], isRevote: Bool) {
         stopTimer()
         myChoice = nil
-        votingIsOver = false
         self.isRevote = isRevote
         // I can't vote for myself
         candidates = choosablePlayers.filter { candidateIDs.contains($0.id) }
@@ -410,7 +441,6 @@ final class GameStore {
 
     private func endVoting() {
         stopTimer()
-        votingIsOver = true
         if phase == .voteChoose {
             Haptics.failure()
             go(to: .voteTimeUp)
@@ -438,7 +468,7 @@ final class GameStore {
         myChoice = nil
         lastProtected = nil
         protectedTonight = nil
-        go(to: .storyIntro)
+        tellStory()
     }
 
     // MARK: - العداد (للعرض بس، العداد الحقيقي عند المضيف)
@@ -485,12 +515,10 @@ final class GameStore {
         case .roleReveal:          return narrator.play(roleAudio)
         case .nightStart:          return narrateToRoom(round == 1 ? .nightFirst : .nightStart)
         case .gangWake:            return narrateToRoom(.gangWake)
-        case .gangChoose:
-            // شرح الاختيار أول ليلة بس
-            return round == 1 ? narrator.play(.gangChooseFirst) : 0
         case .guardianWake:        return narrateToRoom(.guardianWake)
         case .trackerWake:         return narrateToRoom(.trackerWake)
         case .trackerResult:       return narrator.play(inspectedIsGang ? .trackerRight : .trackerWrong)
+        case .asleep:              return narrateToRoom(.sleep(of: sleepingRole))
         case .sunrise:             return narrateToRoom(.morning)
         case .nightResult:
             if case .playerOut = nightResult { return narrateToRoom(.nightResult) }
@@ -501,13 +529,15 @@ final class GameStore {
             switch voteResult {
             case .playerOut:       return narrateToRoom(.votedOut)
             case .tie:             return narrateToRoom(.tie)
-            case .nobodyVoted:     return narrateToRoom(.noOneOut)
+            case .nobodyVoted:     return narrateToRoom(.noVotes)
             }
-        case .gameOver:            return narrateToRoom(winner == .gang ? .gangWins : .citizensWin)
+        case .gameOver:
+            narrator.playWin(winner == .gang ? .gangWins : .citizensWin, muted: !isFahdOn)
+            return 0
         // Fahd may still be telling the room to vote
         case .voteDone:            return 0
         // Silent screens. Stops any secret audio that is still playing.
-        case .roleWaiting, .gangPrivateMessage, .gangWaiting, .gangAgreed, .gangTimeUp,
+        case .roleWaiting, .gangChoose, .gangWaiting, .gangAgreed, .gangTimeUp,
              .guardianChoose, .guardianDone, .trackerChoose, .voteTimeUp:
             narrator.stop()
             return 0
