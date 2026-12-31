@@ -28,6 +28,8 @@ final class SessionNetwork {
     @ObservationIgnored private var connections: [UUID: Connection] = [:]
     // Used by players only: the connection to the host
     @ObservationIgnored private var hostConnection: Connection?
+    // Used by players only: the host let this phone in, on the current connection
+    @ObservationIgnored private var isInside = false
     // The last message in line, so messages always leave in order
     @ObservationIgnored private var lastSend: Task<Void, Never>?
 
@@ -146,12 +148,7 @@ final class SessionNetwork {
         guard let endpoint = await Self.findSession(code: code) else { return false }
 
         self.code = code
-        let connection = NetworkConnection(
-            to: endpoint,
-            using: .parameters { Self.makeStack() }.peerToPeerIncluded(true)
-        )
-        hostConnection = connection
-        networkTask = Task { await listenToHost(on: connection) }
+        networkTask = Task { await stayInSession(code: code, at: endpoint) }
 
         // Waits up to 15 seconds for the host's reply
         for _ in 0..<150 {
@@ -163,6 +160,54 @@ final class SessionNetwork {
         return false
     }
 
+    // Runs for as long as the player is in the session.
+    // Before the game starts, a lost connection is opened again by itself.
+    private func stayInSession(code: String, at firstEndpoint: Bonjour.Endpoint) async {
+        var endpoint = firstEndpoint
+        var failedTries = 0
+
+        while !Task.isCancelled {
+            await connect(to: endpoint)
+            if Task.isCancelled { return }
+
+            failedTries = isInside ? 0 : failedTries + 1
+            // Once the game starts, the host doesn't let anyone back in
+            if hasStarted || failedTries == 3 { break }
+
+            try? await Task.sleep(for: .seconds(1))
+            guard let found = await Self.findSession(code: code) else { break }
+            endpoint = found
+        }
+
+        // The host left, or the connection couldn't be opened again
+        if !Task.isCancelled {
+            hasEnded = true
+        }
+    }
+
+    // Opens one connection, and returns when it is lost
+    private func connect(to endpoint: Bonjour.Endpoint) async {
+        let connection = NetworkConnection(
+            to: endpoint,
+            using: .parameters { Self.makeStack() }.peerToPeerIncluded(true)
+        )
+        hostConnection = connection
+        isInside = false
+
+        let listening = Task { await listenToHost(on: connection) }
+        // Gives up if the host doesn't answer in 15 seconds
+        let timeLimit = Task {
+            try? await Task.sleep(for: .seconds(15))
+            if !Task.isCancelled && !isInside { listening.cancel() }
+        }
+        await withTaskCancellationHandler {
+            await listening.value
+        } onCancel: {
+            listening.cancel()
+        }
+        timeLimit.cancel()
+    }
+
     private func listenToHost(on connection: Connection) async {
         do {
             try await connection.send(SessionMessage.join(makeMe(isHost: false)))
@@ -170,6 +215,7 @@ final class SessionNetwork {
             for try await (message, _) in connection.messages {
                 switch message {
                 case .players(let list):
+                    isInside = true
                     players = list
                 case .startGame(let narratorID):
                     self.narratorID = narratorID
@@ -182,11 +228,6 @@ final class SessionNetwork {
             }
         } catch {
             print("Host connection error: \(error)")
-        }
-
-        // The host left or the connection was lost
-        if !Task.isCancelled {
-            hasEnded = true
         }
     }
 
@@ -212,7 +253,7 @@ final class SessionNetwork {
                     using: Self.makeBrowserParameters()
                 )
                 .run { endpoints in
-                    await self.showNearbySessions(endpoints)
+                    self.showNearbySessions(endpoints)
                 }
             } catch {
                 print("Browser error: \(error)")
@@ -300,6 +341,7 @@ final class SessionNetwork {
         lastSend?.cancel()
         lastSend = nil
         hostConnection = nil
+        isInside = false
         listener = nil
         connections = [:]
         players = []
@@ -320,10 +362,11 @@ final class SessionNetwork {
     }
 
     // Messages travel as JSON over TCP. Keepalive notices phones that disappear.
+    // It waits about 2 minutes, because a direct connection can go quiet for a while.
     nonisolated private static func makeStack() -> Stack {
         Coder(SessionMessage.self, using: .json) {
             TCP()
-                .keepalive(idleTimeInSeconds: 5, count: 3, intervalInSeconds: 2)
+                .keepalive(idleTimeInSeconds: 10, count: 11, intervalInSeconds: 10)
         }
     }
 }

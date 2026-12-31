@@ -37,9 +37,10 @@ struct NearbySessionsView: View {
             if viewModel.phase != .joining { onBack() }
         }
         // Looks as long as the page is open. Starts again when the player comes back,
-        // for example after allowing the local network.
-        .task(id: scenePhase == .active) {
-            if scenePhase == .active {
+        // for example after allowing the local network. Stops before connecting to a session,
+        // so the search doesn't disturb the connection.
+        .task(id: scenePhase == .active && viewModel.phase == .looking) {
+            if scenePhase == .active && viewModel.phase == .looking {
                 await viewModel.findSessions()
             }
         }

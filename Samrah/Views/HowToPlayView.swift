@@ -310,6 +310,8 @@ struct HowToPlayView: View {
             .font(.samrahBody)
             .lineSpacing(8)
             .gatheredText()
+            // Vowel marks and short sentences, so VoiceOver doesn't run the words together
+            .accessibilityLabel("فَهْد يِعَلِّمكم أَدْوارَكم، ويِعْلِن عَن النَّتائِج. خَلّ جَوّالَك قَرِيب مِنَّك. واكْتِم عَن دَوْرَك.")
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 10)

@@ -53,9 +53,8 @@ struct LobbyView: View {
                                 .gatheredText()
                         }
                         
-                        if viewModel.isHost {
-                            codeSection
-                        }
+                        // Everyone sees the code, so any player can tell it to the others
+                        codeSection
                         
                         PlayersGrid(players: viewModel.players)
                     }

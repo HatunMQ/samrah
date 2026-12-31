@@ -33,7 +33,8 @@ final class NearbySessionsViewModel {
 
         let joined = await network.join(code: session.code)
 
-        phase = joined ? .looking : .failed
+        // After joining, it stays as it is, so the search doesn't start again
+        if !joined { phase = .failed }
         return joined
     }
 
