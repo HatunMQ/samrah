@@ -118,6 +118,8 @@ struct GameFlowView: View {
         // Leaving the game, or losing the session, ends the night sound
         .onDisappear { NarratorPlayer.shared.stopNightSound() }
         .onChange(of: store.phase) { _, _ in
+            // While Fahd speaks on this phone, VoiceOver waits, then reads the title
+            guard !store.isNarratorPlaying else { return }
             // VoiceOver يبدأ يقرأ الشاشة الجديدة من أولها
             UIAccessibility.post(notification: .screenChanged, argument: nil)
         }

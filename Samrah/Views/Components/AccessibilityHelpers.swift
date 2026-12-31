@@ -8,6 +8,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 // MARK: - VoiceOver يبدأ من العنوان
 
@@ -20,8 +21,28 @@ private struct VoiceOverStartsHere: ViewModifier {
             .task {
                 // ننتظر شوي لين تستقر الشاشة الجديدة
                 try? await Task.sleep(for: .milliseconds(500))
-                isFocused = true
+                if await waitForFahd() {
+                    isFocused = true
+                }
             }
+    }
+
+    /// Fahd and VoiceOver don't speak together on the same phone, so VoiceOver waits.
+    /// Returns false if the screen closed, or the player moved to something else meanwhile.
+    private func waitForFahd() async -> Bool {
+        guard UIAccessibility.isVoiceOverRunning, NarratorPlayer.shared.isPlaying else { return true }
+
+        let elementBefore = voiceOverElement
+        while NarratorPlayer.shared.isPlaying {
+            try? await Task.sleep(for: .milliseconds(200))
+            if Task.isCancelled { return false }
+        }
+        return voiceOverElement === elementBefore
+    }
+
+    // What VoiceOver is on now
+    private var voiceOverElement: AnyObject? {
+        UIAccessibility.focusedElement(using: .notificationVoiceOver) as AnyObject?
     }
 }
 
