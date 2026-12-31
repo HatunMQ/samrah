@@ -1,5 +1,6 @@
 import GameKit
 import SwiftUI
+import UIKit
 
 // Connects the lobby screens to the game. The screens don't know what comes next.
 struct LobbyFlowView: View {
@@ -19,6 +20,10 @@ struct LobbyFlowView: View {
     @State private var gameSession: NetworkGameSession
     @State private var step: Step = .start
 
+    // Extra time from iOS while the player is in another app
+    @State private var extraTime: UIBackgroundTaskIdentifier = .invalid
+    @Environment(\.scenePhase) private var scenePhase
+
     init(onHome: @escaping () -> Void) {
         self.onHome = onHome
         let network = SessionNetwork()
@@ -33,6 +38,14 @@ struct LobbyFlowView: View {
             .onChange(of: GameCenterService.shared.invitedMatch) {
                 acceptInvitation()
             }
+            .onChange(of: scenePhase) { _, newPhase in
+                switch newPhase {
+                case .background: askForExtraTime()
+                case .active: endExtraTime()
+                default: break
+                }
+            }
+            .onDisappear { endExtraTime() }
     }
 
     @ViewBuilder
@@ -102,6 +115,21 @@ struct LobbyFlowView: View {
         gameSession.stop()
         network.joinOnline(match)
         step = .guestLobby
+    }
+
+    /// Keeps the session connected for a short while after the player leaves the app
+    private func askForExtraTime() {
+        endExtraTime()
+        extraTime = UIApplication.shared.beginBackgroundTask(withName: "Keep session") {
+            // The time is up, and iOS asks us to finish
+            endExtraTime()
+        }
+    }
+
+    private func endExtraTime() {
+        guard extraTime != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(extraTime)
+        extraTime = .invalid
     }
 
     private func closeSession() {

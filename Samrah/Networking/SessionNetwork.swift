@@ -156,8 +156,8 @@ final class SessionNetwork {
         hostConnection = connection
         networkTask = Task { await listenToHost(on: connection) }
 
-        // Waits up to 5 seconds for the host's reply
-        for _ in 0..<50 {
+        // Waits up to 15 seconds for the host's reply
+        for _ in 0..<150 {
             if !players.isEmpty { return true }
             try? await Task.sleep(for: .milliseconds(100))
         }
@@ -204,14 +204,14 @@ final class SessionNetwork {
         }
     }
 
-    // Searches for 10 seconds, then gives up
+    // Searches for 20 seconds, then gives up
     nonisolated private static func findSession(code: String) async -> Bonjour.Endpoint? {
         await withTaskGroup(of: Bonjour.Endpoint?.self) { group in
             group.addTask {
                 try? await browse(code: code)
             }
             group.addTask {
-                try? await Task.sleep(for: .seconds(10))
+                try? await Task.sleep(for: .seconds(20))
                 return nil
             }
 
