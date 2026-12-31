@@ -6,14 +6,24 @@ struct SessionStartView: View {
     let onJoin: () -> Void
     let onBack: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         PanelScreen {
-            // Fills the screen width on any device
-            Image(decorative: "header_city")
-                .resizable()
-                .scaledToFit()
-                // Tucks the bottom of the city behind the panel
-                .padding(.bottom, -27)
+            ZStack(alignment: .topLeading) {
+                // Fills the screen width on any device
+                Image(decorative: "header_city")
+                    .resizable()
+                    .scaledToFit()
+                    // Tucks the bottom of the city behind the panel
+                    .padding(.bottom, -27)
+                    // More sky makes the panel shorter.
+                    // Very large text needs that space, so the panel stays tall.
+                    .padding(.top, typeSize.isAccessibilitySize ? 0 : 90)
+
+                BackButton(hint: "يرجعك للصفحة الرئيسية", action: onBack)
+                    .padding(.horizontal, 24)
+            }
         } content: {
             VStack(spacing: 12) {
                 // Scrolls only when the text gets too large to fit
@@ -35,13 +45,10 @@ struct SessionStartView: View {
                 Button("ادخل جلسة", action: onJoin)
                     .buttonStyle(.purple)
                     .accessibilityHint("تكتب الكود اللي وصلك من صاحب الجلسة")
-
-                Button("رجوع", action: onBack)
-                    .buttonStyle(.purple)
-                    .accessibilityHint("يرجعك للصفحة الرئيسية")
-                    .padding(.top, 24)
             }
         }
+        // VoiceOver: the two-finger scrub gesture goes back too
+        .accessibilityAction(.escape, onBack)
     }
 }
 

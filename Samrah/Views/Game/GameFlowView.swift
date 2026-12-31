@@ -115,6 +115,8 @@ struct GameFlowView: View {
         .environment(\.layoutDirection, .rightToLeft)
         .animation(.easeInOut(duration: 0.25), value: store.phase)
         .onAppear { store.start() }
+        // Leaving the game, or losing the session, ends the night sound
+        .onDisappear { NarratorPlayer.shared.stopNightSound() }
         .onChange(of: store.phase) { _, _ in
             // VoiceOver يبدأ يقرأ الشاشة الجديدة من أولها
             UIAccessibility.post(notification: .screenChanged, argument: nil)

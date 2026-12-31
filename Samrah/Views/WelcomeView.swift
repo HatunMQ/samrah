@@ -33,27 +33,21 @@ struct WelcomeView: View {
 
                         // MARK: - Introduction
 
-                        VStack(
-                            alignment: .leading,
-                            spacing: 18
-                        ) {
+                        VStack(spacing: 18) {
 
                             Text(
-                                "حيّاك في \(Text("سمرة").foregroundStyle(Color.samrahGoldButton).bold())، ووش تحلى السَّمرة إلا بلمّة الأهل والأحباب؟"
+                                "حيّاك في \(Text("سمرة").foregroundStyle(Color.samrahGoldButton).bold())، وما تحلى السَّمرة إلا بلمّة الأهل والأحباب؟"
                             )
+                            .gatheredText()
 
                             Text(
                                 "سمرة لعبة جمعات، نبي فيها نقرّبكم من بعض ونخلّي جمعتكم أحلى."
                             )
+                            .gatheredText()
                         }
                         .font(.samrahBody)
-                        .multilineTextAlignment(.leading)
                         .lineSpacing(8)
-                        .frame(
-                            maxWidth: .infinity,
-                            alignment: .leading
-                        )
-                        .padding(.horizontal, 14)
+                        .frame(maxWidth: .infinity)
                         .accessibilityElement(children: .combine)
 
                         // MARK: - Closing Question

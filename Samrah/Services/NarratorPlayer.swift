@@ -42,6 +42,7 @@ enum AudioKey: String, CaseIterable {
     case gangWins            = "gang_wins"             // فازت العصابة
     case citizensWin         = "citizens_win"          // فازوا أهل الحارة
     case winMusic            = "win_music"             // موسيقى الفوز، قبل كلام فهد
+    case nightAmbience       = "night_ambience"        // صوت الليل الهادي، ورا كلام فهد
 
     var fileName: String { rawValue }
 
@@ -78,6 +79,9 @@ final class NarratorPlayer {
     @ObservationIgnored private var finishTask: Task<Void, Never>?
     @ObservationIgnored private var music: AVAudioPlayer?
     @ObservationIgnored private var musicTask: Task<Void, Never>?
+    @ObservationIgnored private var nightSound: AVAudioPlayer?
+    /// The night sound is silent for the whole tracker's turn, in every game
+    @ObservationIgnored private var isNightHushed = false
     @ObservationIgnored private let proximity = ProximityService()
     private let extensions = ["mp3", "m4a", "wav"]
 
@@ -98,6 +102,7 @@ final class NarratorPlayer {
         }
         do {
             try prepareSpeaker(for: key)
+            updateNightSound(for: key, muted: muted)
             let sound = try AVAudioPlayer(contentsOf: url)
             // The settings turn off secrets here. For the public voice, GameStore mutes it.
             guard !key.isSecret || SettingsStore().isOn(.narrator) else { return sound.duration }
@@ -124,11 +129,13 @@ final class NarratorPlayer {
     private func start(_ sound: AVAudioPlayer) {
         sound.play()
         isPlaying = true
+        balanceNightSound()
         finishTask?.cancel()
         finishTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(sound.duration))
             if Task.isCancelled { return }
             self?.isPlaying = false
+            self?.balanceNightSound()
         }
     }
 
@@ -136,22 +143,29 @@ final class NarratorPlayer {
     func replay() {
         guard canReplay, let player else { return }
         player.currentTime = 0
+        nightSound?.play()
         start(player)
     }
 
-    /// Stops the sound, but it can still be replayed
+    /// Stops everything on this phone, but it can still be replayed
     func silence() {
+        stopVoice()
+        nightSound?.pause()
+    }
+
+    private func stopVoice() {
         finishTask?.cancel()
         musicTask?.cancel()
         music?.stop()
         music = nil
         player?.pause()
         isPlaying = false
+        balanceNightSound()
     }
 
-    /// Stops the sound and forgets it
+    /// Stops the voice and forgets it. The night sound keeps going between the screens.
     func stop() {
-        silence()
+        stopVoice()
         player = nil
         canReplay = false
         proximity.stopMonitoring()
@@ -161,6 +175,7 @@ final class NarratorPlayer {
     /// A short tune plays first, then Fahd says who won
     func playWin(_ key: AudioKey, muted: Bool) {
         stop()
+        stopNightSound()
         if muted { return }
 
         // Without the tune, Fahd speaks right away
@@ -188,6 +203,54 @@ final class NarratorPlayer {
               let voice = try? AVAudioPlayer(contentsOf: url) else { return }
         player = voice
         start(voice)
+    }
+
+    // MARK: - صوت الليل
+
+    /// Starts with the night and ends with the morning, on the phone that plays Fahd.
+    ///
+    /// It is silent during the tracker's turn. The secret result moves this phone's sound
+    /// to the earpiece, so a sound that stopped only then would give the tracker away.
+    private func updateNightSound(for key: AudioKey, muted: Bool) {
+        switch key {
+        case .nightFirst, .nightStart:
+            if muted { stopNightSound() } else { startNightSound() }
+        case .trackerWake:
+            isNightHushed = true
+            balanceNightSound()
+        case .trackerSleep:
+            isNightHushed = false
+            if !muted { nightSound?.play() }
+            balanceNightSound()
+        case .gangWake, .gangSleep, .guardianWake, .guardianSleep, .trackerRight, .trackerWrong:
+            break // The night goes on
+        default:
+            stopNightSound()
+        }
+    }
+
+    private func startNightSound() {
+        stopNightSound()
+        guard SettingsStore().isOn(.soundEffects),
+              let url = url(for: .nightAmbience),
+              let sound = try? AVAudioPlayer(contentsOf: url) else { return }
+        sound.numberOfLoops = -1 // Repeats until we stop it
+        sound.volume = 0
+        sound.play()
+        nightSound = sound
+        balanceNightSound()
+    }
+
+    func stopNightSound() {
+        nightSound?.stop()
+        nightSound = nil
+        isNightHushed = false
+    }
+
+    /// Lower while Fahd speaks, so his words stay clear
+    private func balanceNightSound() {
+        let volume: Float = isNightHushed ? 0 : (isPlaying ? 0.25 : 1)
+        nightSound?.setVolume(volume, fadeDuration: 1)
     }
 
     // MARK: - الصوت السري

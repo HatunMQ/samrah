@@ -51,6 +51,7 @@ struct LobbyView: View {
                             Text(message)
                                 .font(.samrahBody)
                                 .foregroundStyle(Color.samrahSecondaryText)
+                                .gatheredText()
                         }
                         
                         if viewModel.isHost {
@@ -115,9 +116,9 @@ struct LobbyView: View {
             }
         }
         .onChange(of: viewModel.players.count) { oldCount, newCount in
-            // VoiceOver announces each new player
-            if oldCount > 0, newCount > oldCount, let player = viewModel.players.last {
-                AccessibilityNotification.Announcement("دخل الجلسة: \(player.name)").post()
+            // VoiceOver announces each new player, and how many are still missing
+            if oldCount > 0, newCount > oldCount, let text = viewModel.arrivalText {
+                AccessibilityNotification.Announcement(text).post()
             }
         }
     }

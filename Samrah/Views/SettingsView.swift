@@ -1,5 +1,6 @@
 import SwiftUI
 
+// The player's name, character, sound, and vibration. Every change saves itself.
 struct SettingsView: View {
 
     @Bindable var profileViewModel: ProfileViewModel
@@ -8,7 +9,10 @@ struct SettingsView: View {
 
     @State private var settings = SettingsViewModel()
 
-    @State private var editingName = false
+    @State private var isChoosingCharacter = false
+
+    // True when VoiceOver should say that the character changed
+    @State private var characterChanged = false
 
     @FocusState private var nameFocused: Bool
 
@@ -54,59 +58,66 @@ struct SettingsView: View {
                 }
                 .scrollIndicators(.hidden)
                 .scrollDismissesKeyboard(.interactively)
-
-                // MARK: - Save Button
-
-                Button("حفظ التغييرات") {
-
-                    nameFocused = false
-
-                    settings.saveSettings()
-
-                    profileViewModel.save()
-
-                    onClose()
-                }
-                .buttonStyle(.gold)
-                .disabled(!profileViewModel.canSave)
-                .accessibilityHint(
-                    "حفظ الإعدادات والعودة إلى الصفحة الرئيسية"
-                )
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 16)
         }
         .foregroundStyle(Color.samrahText)
-        .onDisappear {
+        // Tapping anywhere else closes the keyboard
+        .onTapGesture { nameFocused = false }
+        // Saves the name when the player presses "تم" or leaves the field
+        .onChange(of: nameFocused) {
 
-            settings.stopAudio()
+            if !nameFocused { saveName() }
         }
-        .accessibilityAction(.escape) {
-
-            closeWithoutSaving()
-        }
-        .alert(
-            "وصّل سماعتك أول",
-            isPresented: $settings.showAudioAlert
+        // Also saves it if the page closes while typing
+        .onDisappear { saveName() }
+        .accessibilityAction(.escape, onClose)
+        .sheet(
+            isPresented: $isChoosingCharacter,
+            onDismiss: announceCharacter
         ) {
 
-            Button("حسنًا", role: .cancel) {}
-
-        } message: {
-
-            Text(
-                "تأكد إن الصوت يطلع من سماعتك ثم جرّب مرة ثانية."
-            )
+            characterSheet
         }
     }
 
-    private func closeWithoutSaving() {
+    // MARK: - Saving
 
-        nameFocused = false
+    private func saveName() {
 
-        profileViewModel.cancelChanges()
+        if profileViewModel.saveName() {
 
-        onClose()
+            announce("انحفظ اسمك")
+        }
+    }
+
+    private func selectCharacter(_ avatar: PlayerProfile.Avatar) {
+
+        characterChanged = avatar != profileViewModel.profile.avatar
+
+        profileViewModel.saveAvatar(avatar)
+
+        isChoosingCharacter = false
+    }
+
+    // Waits for the sheet to close, so VoiceOver isn't interrupted
+    private func announceCharacter() {
+
+        guard characterChanged else { return }
+
+        characterChanged = false
+
+        announce("صارت شخصيتك \(profileViewModel.profile.avatar.label)")
+    }
+
+    private func announce(_ text: String) {
+
+        var announcement = AttributedString(text)
+
+        announcement.accessibilitySpeechAnnouncementPriority = .high
+
+        AccessibilityNotification.Announcement(announcement).post()
     }
 
     // MARK: - Header
@@ -115,20 +126,7 @@ struct SettingsView: View {
 
         HStack {
 
-            Button(action: closeWithoutSaving) {
-
-                Image(systemName: "chevron.backward")
-                    .font(.samrahButton)
-                    .padding(12)
-                    .frame(minWidth: 46, minHeight: 46)
-                    .glassEffect(.regular.tint(.samrahPurpleButton).interactive(),
-                                 in: .rect(cornerRadius: 19))
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("رجوع")
-            .accessibilityHint(
-                "العودة بدون حفظ التغييرات"
-            )
+            BackButton(hint: "يرجعك للصفحة الرئيسية", action: onClose)
 
             Spacer()
 
@@ -157,6 +155,26 @@ struct SettingsView: View {
 
         return layout {
 
+            characterButton
+
+            nameField
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .background(Color.samrahField, in: .rect(cornerRadius: 19))
+    }
+
+    // MARK: - Character
+    private var characterButton: some View {
+
+        Button {
+
+            nameFocused = false
+
+            isChoosingCharacter = true
+
+        } label: {
+
             Image(decorative: profileViewModel.draft.avatar.imageName)
                 .resizable()
                 .scaledToFill()
@@ -170,68 +188,77 @@ struct SettingsView: View {
                             lineWidth: 3
                         )
                 }
-
-            VStack(
-                alignment: .leading,
-                spacing: 6
-            ) {
-
-                Text("اسم اللاعب")
-                    .font(.samrahCaption)
-                    .foregroundStyle(Color.samrahSecondaryText)
-
-                if editingName {
-
-                    TextField(
-                        "اسم اللاعب",
-                        text: $profileViewModel.draft.name
-                    )
-                    .font(.samrahPlayerName)
-                    .autocorrectionDisabled()
-                    .focused($nameFocused)
-                    .submitLabel(.done)
-                    .onSubmit {
-
-                        if profileViewModel.canSave {
-
-                            editingName = false
-                        }
-
-                        nameFocused = false
-                    }
-                    .accessibilityLabel("تعديل اسم اللاعب")
-
-                } else {
-
-                    Text(profileViewModel.draft.name)
-                        .font(.samrahPlayerName)
-                        .lineLimit(2)
-                }
-            }
-
-            Spacer(minLength: 0)
-
-            Button(editingName ? "تم" : "تعديل") {
-
-                editingName.toggle()
-
-                nameFocused = editingName
-            }
-            .buttonStyle(.purple)
-            // As wide as its text, not the whole screen
-            .fixedSize(horizontal: true, vertical: false)
-            .disabled(
-                editingName && !profileViewModel.canSave
-            )
-            .accessibilityLabel(
-                editingName
-                ? "إنهاء تعديل الاسم"
-                : "تعديل اسم اللاعب"
-            )
+                .contentShape(Rectangle())
         }
-        .padding(18)
+        .buttonStyle(.plain)
+        .accessibilityLabel("شخصيتك")
+        .accessibilityValue(profileViewModel.draft.avatar.label)
+        .accessibilityHint("اضغط عشان تغيّرها")
+    }
+
+    // A small window from the bottom. Choosing a character saves it and closes the window.
+    private var characterSheet: some View {
+
+        ScrollView {
+
+            VStack(spacing: 20) {
+
+                Text("اختر شخصيتك")
+                    .font(.samrahTitle)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                    .voiceOverStartsHere()
+
+                CharacterPicker(
+                    selected: profileViewModel.draft.avatar,
+                    onSelect: selectCharacter
+                )
+            }
+            .padding(.horizontal, 26)
+            .padding(.vertical, 32)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .foregroundStyle(Color.samrahText)
+        .presentationDetents(
+            typeSize.isAccessibilitySize ? [.large] : [.medium]
+        )
+        .presentationDragIndicator(.visible)
+        .presentationBackground(Color.samrahPanel)
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    // MARK: - Name
+
+    private var nameField: some View {
+
+        VStack(
+            alignment: .leading,
+            spacing: 6
+        ) {
+
+            Text("اسم اللاعب")
+                .font(.samrahCaption)
+                .foregroundStyle(Color.samrahSecondaryText)
+                // The text field already says it
+                .accessibilityHidden(true)
+
+            TextField(
+                "اسم اللاعب",
+                text: $profileViewModel.draft.name
+            )
+            .font(.samrahPlayerName)
+            .autocorrectionDisabled()
+            .submitLabel(.done)
+            .focused($nameFocused)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(minHeight: 46)
+            // The darker box shows that the name can be edited
+            .background(Color.samrahPanel, in: .rect(cornerRadius: 14))
+            .accessibilityLabel("اسم اللاعب")
+            .accessibilityHint("اضغط عشان تغيّره")
+        }
         .frame(maxWidth: .infinity)
-        .background(Color.samrahField, in: .rect(cornerRadius: 19))
     }
 
     // MARK: - Sound Settings
@@ -243,14 +270,17 @@ struct SettingsView: View {
             settingsToggle(
                 title: "صوت فهد",
                 icon: "speaker.wave.2.fill",
+                hint: "يشغّل أو يوقف صوت الراوي من جوالك",
                 isOn: $settings.narratorEnabled
             )
 
             divider
 
+            // Controls the night sound and the winning music
             settingsToggle(
                 title: "المؤثرات الصوتية",
                 icon: "waveform",
+                hint: "صوت هادي بالليل، وموسيقى لما تنتهي اللعبة",
                 isOn: $settings.soundEffectsEnabled
             )
 
@@ -259,40 +289,8 @@ struct SettingsView: View {
             settingsToggle(
                 title: "الاهتزاز",
                 icon: "iphone.radiowaves.left.and.right",
+                hint: "يهتز جوالك مع أحداث اللعبة",
                 isOn: $settings.vibrationEnabled
-            )
-
-            divider
-
-            // MARK: - Private Audio Button
-
-            Button {
-
-                settings.testPrivateAudio()
-
-            } label: {
-
-                HStack(spacing: 14) {
-
-                    rowLabel(
-                        title: "اختبار الصوت الخاص",
-                        icon: "headphones"
-                    )
-
-                    Spacer()
-
-                    Image(systemName: "chevron.forward")
-                        .font(.samrahCaption)
-                        .foregroundStyle(Color.samrahSecondaryText)
-                        .accessibilityHidden(true)
-                }
-                .frame(minHeight: 64)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("اختبار الصوت الخاص")
-            .accessibilityHint(
-                "تشغيل عينة صوتية للتأكد من مكان خروج الصوت"
             )
         }
         .padding(.horizontal, 18)
@@ -305,35 +303,29 @@ struct SettingsView: View {
     private func settingsToggle(
         title: String,
         icon: String,
+        hint: String,
         isOn: Binding<Bool>
     ) -> some View {
 
         Toggle(isOn: isOn) {
 
-            rowLabel(title: title, icon: icon)
+            HStack(spacing: 14) {
+
+                Image(systemName: icon)
+                    .font(.samrahButton)
+                    .foregroundStyle(Color.samrahSecondaryText)
+                    .frame(minWidth: 28)
+                    .accessibilityHidden(true)
+
+                Text(title)
+                    .font(.samrahBody)
+            }
         }
         .toggleStyle(.switch)
         .tint(Color.samrahGoldButtonDark)
         .frame(minHeight: 64)
         .accessibilityLabel(Text(title))
-    }
-
-    private func rowLabel(
-        title: String,
-        icon: String
-    ) -> some View {
-
-        HStack(spacing: 14) {
-
-            Image(systemName: icon)
-                .font(.samrahButton)
-                .foregroundStyle(Color.samrahSecondaryText)
-                .frame(minWidth: 28)
-                .accessibilityHidden(true)
-
-            Text(title)
-                .font(.samrahBody)
-        }
+        .accessibilityHint(hint)
     }
 
     // MARK: - Divider

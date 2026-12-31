@@ -210,9 +210,30 @@ struct ScreenBody: View {
         Text(text)
             .font(.samrahBody)
             .foregroundStyle(Color.samrahSecondaryText)
-            .multilineTextAlignment(.center)
             .lineSpacing(4)
+            .gatheredText()
+    }
+}
+
+// MARK: - الكلام الملموم
+
+/// Gathers text in the middle over shorter lines
+private struct GatheredText: ViewModifier {
+    // Grows with the user's text size, so very large text uses the full width
+    @ScaledMetric(relativeTo: .subheadline) private var maxWidth: CGFloat = 250
+
+    func body(content: Content) -> some View {
+        content
+            .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: maxWidth)
+    }
+}
+
+extension View {
+    /// للوصف والسطور اللي تحت العنوان، مو للعناوين
+    func gatheredText() -> some View {
+        modifier(GatheredText())
     }
 }
 

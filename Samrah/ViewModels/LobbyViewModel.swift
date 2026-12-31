@@ -39,7 +39,25 @@ final class LobbyViewModel {
     // No message once the host can start
     var message: String? {
         if !isHost { return "ننتظر البداية من \(hostName)" }
-        return canStart ? nil : "ننتظر الباقين يدخلون..."
+        if canStart { return nil }
+        return "اللعبة تبدأ من \(minimumPlayers.arabicDigits) لاعبين، باقي \(missingPlayers.arabicDigits)"
+    }
+
+    /// What VoiceOver says when a new player joins
+    var arrivalText: String? {
+        guard let player = network.players.last else { return nil }
+        let isGirl = player.avatar == PlayerProfile.Avatar.girl.imageName
+        let arrival = "\(isGirl ? "دخلت" : "دخل") \(player.name)"
+
+        // Only the host starts the game, so only the host hears how many are missing
+        guard isHost else { return arrival }
+        switch missingPlayers {
+        case 0:  return "\(arrival)، اكتملت اللمّة، تقدر تبدأ اللعبة"
+        case 1:  return "\(arrival)، باقي لاعب واحد"
+        case 2:  return "\(arrival)، باقي لاعبين"
+        case 3...: return "\(arrival)، باقي \(missingPlayers.arabicDigits) لاعبين"
+        default: return arrival // The game already has enough players
+        }
     }
 
     var shareText: String {
@@ -76,6 +94,11 @@ final class LobbyViewModel {
             network.addOnlineMatch(match)
         }
         return result == .opened
+    }
+
+    // How many players the game still needs. Below zero when there are more than enough.
+    private var missingPlayers: Int {
+        minimumPlayers - players.count
     }
 
     private var hostName: String {

@@ -22,13 +22,23 @@ struct JoinSessionView: View {
     
     var body: some View {
         PanelScreen {
-            Image(decorative: "header_door")
-                .resizable()
-                // Stretched to match the design
-                .frame(width: 300, height: 133)
-                .padding(.top, 47)
-                // Hides the empty space at the bottom of the image
-                .padding(.bottom, -18)
+            ZStack(alignment: .topLeading) {
+                Image(decorative: "header_door")
+                    .resizable()
+                    // Stretched to match the design
+                    .frame(width: 300, height: 133)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 47)
+                    // Hides the empty space at the bottom of the image
+                    .padding(.bottom, -18)
+
+                // The "not found" page has its own buttons
+                if viewModel.phase != .notFound {
+                    BackButton(hint: "يرجعك لصفحة الجلسات", action: onBack)
+                        .disabled(viewModel.phase == .searching)
+                        .padding(.horizontal, 24)
+                }
+            }
         } content: {
             if viewModel.phase == .notFound {
                 notFoundContent
@@ -41,6 +51,10 @@ struct JoinSessionView: View {
         .ignoresSafeArea(typeSize.isAccessibilitySize ? [] : .keyboard)
         // Tapping anywhere else closes the keyboard
         .onTapGesture { isTyping = false }
+        // VoiceOver: the two-finger scrub gesture goes back too
+        .accessibilityAction(.escape) {
+            if viewModel.phase != .searching { onBack() }
+        }
         .onChange(of: viewModel.phase) { _, newPhase in
             // Tells VoiceOver that the content changed
             if newPhase == .notFound {
@@ -85,11 +99,6 @@ struct JoinSessionView: View {
             .accessibilityHint(viewModel.canJoin
                                ? "يدوّر الجلسة ويدخلك فيها"
                                : "مقفل، اكتب الكود كامل أول")
-
-            Button("رجوع", action: onBack)
-                .buttonStyle(.purple)
-                .disabled(viewModel.phase == .searching)
-                .accessibilityHint("يرجعك لصفحة الجلسات")
         }
     }
 
@@ -129,7 +138,7 @@ struct JoinSessionView: View {
         Text(text)
             .font(.samrahBody)
             .foregroundStyle(Color.samrahSecondaryText)
-            .multilineTextAlignment(.center)
+            .gatheredText()
     }
 }
 

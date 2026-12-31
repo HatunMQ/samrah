@@ -28,8 +28,23 @@ final class ProfileViewModel {
         ProfileStore().save(profile)
     }
 
-    // Goes back to what was saved
-    func cancelChanges() {
-        draft = profile
+    // MARK: - Settings page
+
+    /// Saves the new name. An empty name goes back to the old one.
+    /// Returns true only if the name really changed.
+    func saveName() -> Bool {
+        guard canSave, draft.cleanName != profile.name else {
+            draft.name = profile.name
+            return false
+        }
+        save()
+        return true
+    }
+
+    /// Saves the character right away, without touching a name that is still being typed
+    func saveAvatar(_ avatar: PlayerProfile.Avatar) {
+        draft.avatar = avatar
+        profile.avatar = avatar
+        ProfileStore().save(profile)
     }
 }

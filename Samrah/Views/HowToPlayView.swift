@@ -12,6 +12,10 @@ struct HowToPlayView: View {
     @Environment(\.accessibilityReduceMotion)
     private var reduceMotion
 
+    // Grows with the user's text size setting
+    @ScaledMetric(relativeTo: .headline)
+    private var roleIconSize: CGFloat = 46
+
     // MARK: - ViewModel
 
     @State private var viewModel = HowToPlayViewModel()
@@ -33,8 +37,11 @@ struct HowToPlayView: View {
 
                 artwork
 
-                backButton
-                    .padding(.horizontal, 24)
+                BackButton(
+                    hint: viewModel.currentStep.backAccessibilityHint,
+                    action: viewModel.goBack
+                )
+                .padding(.horizontal, 24)
             }
 
         } content: {
@@ -186,28 +193,6 @@ struct HowToPlayView: View {
         }
     }
 
-    // MARK: - Back Button
-
-    private var backButton: some View {
-
-        Button {
-
-            viewModel.goBack()
-
-        } label: {
-
-            Image(systemName: "chevron.backward")
-                .font(.samrahButton)
-                .padding(12)
-                .frame(minWidth: 46, minHeight: 46)
-                .glassEffect(.regular.tint(.samrahPurpleButton).interactive(),
-                             in: .rect(cornerRadius: 19))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("رجوع")
-        .accessibilityHint(viewModel.currentStep.backAccessibilityHint)
-    }
-
     // MARK: - Header Content
 
     private var headerContent: some View {
@@ -324,6 +309,7 @@ struct HowToPlayView: View {
             )
             .font(.samrahBody)
             .lineSpacing(8)
+            .gatheredText()
         }
         .multilineTextAlignment(.center)
         .padding(.horizontal, 10)
@@ -338,21 +324,25 @@ struct HowToPlayView: View {
         VStack(spacing: 10) {
 
             roleCard(
+                icon: "role_gang_mask",
                 title: "العصابة",
                 description: "يتفقون كل ليلة على لاعب يطلّعونه من اللعبة."
             )
 
             roleCard(
+                icon: "role_guard_shield",
                 title: "حارس الحارة",
                 description: "يحمي لاعب أو يحمي نفسه، وما يقدر يحمي نفس الشخص ليلتين ورا بعض."
             )
 
             roleCard(
+                icon: "role_tracker_lens",
                 title: "قصّاص الأثر",
                 description: "يفحص لاعب ويعرف إذا كان من العصابة أو من أهل الحارة."
             )
 
             roleCard(
+                icon: "role_house",
                 title: "أهل الحارة",
                 description: "يتناقشون ويصوّتون لكشف أفراد العصابة."
             )
@@ -362,26 +352,45 @@ struct HowToPlayView: View {
     // MARK: - Role Card
 
     private func roleCard(
+        icon: String? = nil,
         title: String,
         description: String
     ) -> some View {
 
-        VStack(alignment: .leading, spacing: 6) {
+        // The icon sits beside the text, or above it when the text is very large
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 14))
 
-            Text(title)
-                .font(.samrahPlayerName)
-                .foregroundStyle(Color.samrahGoldButton)
+        return layout {
 
-            Text(description)
-                .font(.samrahBody)
-                .lineSpacing(4)
+            if let icon {
+
+                // Every icon gets the same space, so all texts start on one line
+                Image(decorative: icon)
+                    .resizable()
+                    .interpolation(.none)
+                    .scaledToFit()
+                    .frame(width: roleIconSize, height: roleIconSize)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+
+                Text(title)
+                    .font(.samrahPlayerName)
+                    .foregroundStyle(Color.samrahGoldButton)
+
+                Text(description)
+                    .font(.samrahBody)
+                    .lineSpacing(4)
+            }
+            .frame(
+                maxWidth: .infinity,
+                alignment: .leading
+            )
         }
         .padding(.horizontal, 17)
         .padding(.vertical, 14)
-        .frame(
-            maxWidth: .infinity,
-            alignment: .leading
-        )
         .background(Color.samrahField, in: .rect(cornerRadius: 19))
         .accessibilityElement(children: .combine)
     }
@@ -403,7 +412,7 @@ struct HowToPlayView: View {
             roundStep(
                 number: "٢",
                 title: "العصابة",
-                description: "تتفق العصابة على لاعب خلال ٣٠ ثانية."
+                description: "تتفق العصابة على لاعب خلال ٤٥ ثانية."
             )
 
             informationDivider
@@ -516,8 +525,8 @@ struct HowToPlayView: View {
         VStack(spacing: 10) {
 
             roleCard(
-                title: "إذا اهتز جوالك",
-                description: "جا دورك أو وصلتك رسالة خاصة. ارفع جوالك لأذنك أو البس سماعتك."
+                title: "الاهتزاز",
+                description: "جوالات الكل تهتز مع بعض لما توصلكم أدواركم، ولما يبدأ الليل، ولما يطلع الصباح. ودورك بالليل تعرفه من صوت فهد ومن جوالك."
             )
 
             roleCard(
@@ -555,10 +564,12 @@ struct HowToPlayView: View {
             Text(
                 "ارفع جوالك لأذنك أو استخدم سماعاتك عشان تسمع رسالتك لحالك."
             )
+            .gatheredText()
 
             Text(
                 "وانتبه لا تقول دورك ولا تعلّق على اختيارات الليل."
             )
+            .gatheredText()
         }
         .font(.samrahBody)
         .multilineTextAlignment(.center)
@@ -582,6 +593,7 @@ struct HowToPlayView: View {
             )
             .font(.samrahBody)
             .lineSpacing(8)
+            .gatheredText()
 
             audioStatusCard
         }

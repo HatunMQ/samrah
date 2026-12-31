@@ -19,6 +19,7 @@ struct SamrahDialog<Buttons: View>: View {
                 Text(message)
                     .font(.samrahBody)
                     .foregroundStyle(Color.samrahSecondaryText)
+                    .gatheredText()
 
                 VStack(spacing: 12) {
                     buttons
