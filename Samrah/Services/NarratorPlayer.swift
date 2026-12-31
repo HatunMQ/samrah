@@ -80,6 +80,8 @@ final class NarratorPlayer {
     @ObservationIgnored private var music: AVAudioPlayer?
     @ObservationIgnored private var musicTask: Task<Void, Never>?
     @ObservationIgnored private var nightSound: AVAudioPlayer?
+    /// True from the night's start to the morning, even on a phone that doesn't play Fahd
+    @ObservationIgnored private var isNight = false
     /// The night sound is silent for the whole tracker's turn, in every game
     @ObservationIgnored private var isNightHushed = false
     @ObservationIgnored private let proximity = ProximityService()
@@ -143,7 +145,7 @@ final class NarratorPlayer {
     func replay() {
         guard canReplay, let player else { return }
         player.currentTime = 0
-        nightSound?.play()
+        playNightSoundWithReplay()
         start(player)
     }
 
@@ -208,13 +210,16 @@ final class NarratorPlayer {
     // MARK: - صوت الليل
 
     /// Starts with the night and ends with the morning, on the phone that plays Fahd.
+    /// Another phone starts it when its player asks to hear Fahd again.
     ///
     /// It is silent during the tracker's turn. The secret result moves this phone's sound
     /// to the earpiece, so a sound that stopped only then would give the tracker away.
     private func updateNightSound(for key: AudioKey, muted: Bool) {
         switch key {
         case .nightFirst, .nightStart:
-            if muted { stopNightSound() } else { startNightSound() }
+            stopNightSound()
+            isNight = true
+            if !muted { startNightSound() }
         case .trackerWake:
             isNightHushed = true
             balanceNightSound()
@@ -229,8 +234,17 @@ final class NarratorPlayer {
         }
     }
 
+    /// A phone that was silent has no night sound yet, so it starts one
+    private func playNightSoundWithReplay() {
+        guard isNight else { return }
+        if let nightSound {
+            nightSound.play()
+        } else {
+            startNightSound()
+        }
+    }
+
     private func startNightSound() {
-        stopNightSound()
         guard SettingsStore().isOn(.soundEffects),
               let url = url(for: .nightAmbience),
               let sound = try? AVAudioPlayer(contentsOf: url) else { return }
@@ -244,6 +258,7 @@ final class NarratorPlayer {
     func stopNightSound() {
         nightSound?.stop()
         nightSound = nil
+        isNight = false
         isNightHushed = false
     }
 

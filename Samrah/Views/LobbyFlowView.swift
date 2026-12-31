@@ -1,4 +1,3 @@
-import GameKit
 import SwiftUI
 import UIKit
 
@@ -8,6 +7,7 @@ struct LobbyFlowView: View {
 
     private enum Step {
         case start
+        case nearby
         case join
         case hostLobby
         case guestLobby
@@ -33,11 +33,6 @@ struct LobbyFlowView: View {
 
     var body: some View {
         screen
-            // A friend's invitation can arrive at any time before the game
-            .task { acceptInvitation() }
-            .onChange(of: GameCenterService.shared.invitedMatch) {
-                acceptInvitation()
-            }
             .onChange(of: scenePhase) { _, newPhase in
                 switch newPhase {
                 case .background: askForExtraTime()
@@ -53,8 +48,14 @@ struct LobbyFlowView: View {
         switch step {
         case .start:
             SessionStartView(onCreate: { step = .hostLobby },
+                             onNearby: { step = .nearby },
                              onJoin: { step = .join },
                              onBack: onHome)
+        case .nearby:
+            NearbySessionsView(network: network,
+                               onJoined: { step = .guestLobby },
+                               onBack: { step = .start },
+                               onHome: onHome)
         case .join:
             JoinSessionView(network: network,
                             onJoined: { step = .guestLobby },
@@ -106,15 +107,6 @@ struct LobbyFlowView: View {
                              onHome()
                          })
         }
-    }
-
-    /// Joins the session of the friend who sent the invitation, unless a game is going on
-    private func acceptInvitation() {
-        guard step != .game,
-              let match = GameCenterService.shared.takeInvitedMatch() else { return }
-        gameSession.stop()
-        network.joinOnline(match)
-        step = .guestLobby
     }
 
     /// Keeps the session connected for a short while after the player leaves the app

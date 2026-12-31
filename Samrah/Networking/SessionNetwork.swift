@@ -1,5 +1,4 @@
 import Foundation
-import GameKit
 import Network
 import Observation
 
@@ -17,23 +16,20 @@ final class SessionNetwork {
     private(set) var hasEnded = false
     // The player whose phone plays Fahd's voice for the room
     private(set) var narratorID: UUID?
+    // Sessions around this phone, for the "nearby sessions" page
+    private(set) var nearbySessions: [NearbySession] = []
 
     let myID = UUID()
 
     @ObservationIgnored private var networkTask: Task<Void, Never>?
+    // Used by the host only: announces the session to nearby phones
+    @ObservationIgnored private var listener: NetworkListener<Stack>?
     // Used by the host only: one connection for each player
     @ObservationIgnored private var connections: [UUID: Connection] = [:]
     // Used by players only: the connection to the host
     @ObservationIgnored private var hostConnection: Connection?
     // The last message in line, so messages always leave in order
     @ObservationIgnored private var lastSend: Task<Void, Never>?
-
-    // Game Center: friends invited by message, from any network
-    @ObservationIgnored private var online: OnlineMatch?
-    // Host only: Game Center ID to session player
-    @ObservationIgnored private var onlinePlayers: [String: UUID] = [:]
-    // Players only: the host's Game Center ID
-    @ObservationIgnored private var onlineHostID: String?
 
     // The game listens to these
     @ObservationIgnored var onHostStart: (() -> Void)?
@@ -43,6 +39,8 @@ final class SessionNetwork {
 
     // Must match "Bonjour services" in the Info tab
     nonisolated private static let serviceType = "_samrah._tcp"
+    // The session's name on the network is this and its code, like "samrah-4821"
+    nonisolated private static let namePrefix = "samrah-"
 
     // MARK: - Host
 
@@ -58,22 +56,28 @@ final class SessionNetwork {
         guard isHost, !hasStarted else { return }
         self.narratorID = narratorID
         hasStarted = true
+        // Hides the session from nearby phones. The players inside stay connected.
+        listener?.service = nil
         send(.startGame(narratorID: narratorID), on: Array(connections.values))
-        online?.send(.startGame(narratorID: narratorID), to: Array(onlinePlayers.keys))
         onHostStart?()
     }
 
-    // Announces the session with its code, and handles every player who connects
+    // Announces the session with its code and host, and handles every player who connects
     private func advertise() async {
         var record = NWTXTRecord()
-        record["code"] = code
+        if let host = players.first {
+            // Nearby phones show these. The record has little space, so a long name is cut.
+            record["host"] = String(host.name.prefix(40))
+            record["avatar"] = host.avatar
+        }
 
         do {
-            try await NetworkListener(
-                for: .bonjour(name: "samrah-\(code)", type: Self.serviceType, txtRecord: record),
+            let listener = try NetworkListener(
+                for: .bonjour(name: Self.namePrefix + code, type: Self.serviceType, txtRecord: record),
                 using: .parameters { Self.makeStack() }.peerToPeerIncluded(true)
             )
-            .run { connection in
+            self.listener = listener
+            try await listener.run { connection in
                 await self.handlePlayer(on: connection)
             }
         } catch {
@@ -121,19 +125,12 @@ final class SessionNetwork {
 
     private func sendPlayersToAll() {
         send(.players(players), on: Array(connections.values))
-        // Everyone in the Game Center match, so invited friends know who to join
-        online?.send(.players(players))
     }
 
     // Host to chosen players. The host's own phone gets it without the network.
     func send(_ message: GameMessage, to playerIDs: [String]) {
         let targets = connections.filter { playerIDs.contains($0.key.uuidString) }
         send(.game(message), on: Array(targets.values))
-
-        let onlineTargets = onlinePlayers.filter { playerIDs.contains($0.value.uuidString) }
-        if !onlineTargets.isEmpty {
-            online?.send(.game(message), to: Array(onlineTargets.keys))
-        }
 
         if playerIDs.contains(myID.uuidString) {
             onMessageFromHost?(message)
@@ -199,9 +196,50 @@ final class SessionNetwork {
             onMessageFromPlayer?(message, myID.uuidString)
         } else if let hostConnection {
             send(.game(message), on: [hostConnection])
-        } else if let online, let onlineHostID {
-            online.send(.game(message), to: [onlineHostID])
         }
+    }
+
+    // MARK: - Nearby sessions
+
+    /// Keeps the list of nearby sessions up to date until its task is cancelled
+    func findNearbySessions() async {
+        nearbySessions = []
+
+        while !Task.isCancelled {
+            do {
+                try await NetworkBrowser(
+                    for: .bonjour(Self.serviceType, includeTxtRecord: true),
+                    using: Self.makeBrowserParameters()
+                )
+                .run { endpoints in
+                    await self.showNearbySessions(endpoints)
+                }
+            } catch {
+                print("Browser error: \(error)")
+            }
+            // It can stop before the player allows the local network, so it tries again
+            try? await Task.sleep(for: .seconds(2))
+        }
+    }
+
+    private func showNearbySessions(_ endpoints: [Bonjour.Endpoint]) {
+        var sessions: [NearbySession] = []
+        for endpoint in endpoints {
+            // The same session can be found more than once, over Wi-Fi and directly
+            guard let code = Self.sessionCode(of: endpoint),
+                  !sessions.contains(where: { $0.code == code }) else { continue }
+            // Without the host's details, the session still shows with its code
+            sessions.append(NearbySession(code: code,
+                                          hostName: endpoint.txtRecord["host"] ?? code,
+                                          hostAvatar: endpoint.txtRecord["avatar"] ?? "avatar1"))
+        }
+        nearbySessions = sessions
+    }
+
+    // Reads the code from the session's name on the network
+    nonisolated private static func sessionCode(of endpoint: Bonjour.Endpoint) -> String? {
+        guard endpoint.name.hasPrefix(namePrefix) else { return nil }
+        return String(endpoint.name.dropFirst(namePrefix.count))
     }
 
     // Searches for 20 seconds, then gives up
@@ -223,116 +261,23 @@ final class SessionNetwork {
 
     // Looks at nearby sessions until one has the same code
     nonisolated private static func browse(code: String) async throws -> Bonjour.Endpoint {
-        let parameters = NWParameters.tcp
-        parameters.includePeerToPeer = true
-
-        return try await NetworkBrowser(
+        try await NetworkBrowser(
             for: .bonjour(serviceType, includeTxtRecord: true),
-            using: parameters
+            using: makeBrowserParameters()
         )
         .run { endpoints in
-            if let endpoint = endpoints.first(where: { $0.txtRecord["code"] == code }) {
+            if let endpoint = endpoints.first(where: { sessionCode(of: $0) == code }) {
                 return .finish(endpoint)
             }
             return .continue
         }
     }
 
-    // MARK: - Game Center: host
-
-    /// The Game Center match, so the host can invite more friends into it
-    var onlineMatch: GKMatch? { online?.match }
-
-    /// Friends who accepted the host's invitation join the same session as nearby players
-    func addOnlineMatch(_ match: GKMatch) {
-        guard isHost else { return }
-        if online?.match !== match {
-            online?.disconnect()
-            let online = OnlineMatch(match: match)
-            online.onMessage = { [weak self] message, senderID in
-                self?.receiveOnline(message, from: senderID)
-            }
-            online.onConnected = { [weak self] _ in
-                self?.sendPlayersToAll()
-            }
-            online.onDisconnected = { [weak self] senderID in
-                self?.onlinePlayerLeft(senderID)
-            }
-            self.online = online
-        }
-        // Tells everyone who is in. Each friend answers with "let me in".
-        sendPlayersToAll()
-    }
-
-    private func receiveOnline(_ message: SessionMessage, from senderID: String) {
-        switch message {
-        case .join(let player) where !hasStarted:
-            onlinePlayers[senderID] = player.id
-            players.removeAll { $0.id == player.id }
-            players.append(player)
-            sendPlayersToAll()
-        case .game(let gameMessage):
-            if let playerID = onlinePlayers[senderID] {
-                onMessageFromPlayer?(gameMessage, playerID.uuidString)
-            }
-        default:
-            break
-        }
-    }
-
-    private func onlinePlayerLeft(_ senderID: String) {
-        guard let playerID = onlinePlayers.removeValue(forKey: senderID) else { return }
-        players.removeAll { $0.id == playerID }
-        sendPlayersToAll()
-        onPlayerLeft?(playerID.uuidString)
-    }
-
-    // MARK: - Game Center: player
-
-    /// Joins the session of the friend who sent the invitation
-    func joinOnline(_ match: GKMatch) {
-        leave()
-        let online = OnlineMatch(match: match)
-        online.onMessage = { [weak self] message, senderID in
-            self?.receiveFromOnlineHost(message, from: senderID)
-        }
-        online.onConnected = { [weak self] _ in
-            self?.askOnlineHostToJoin()
-        }
-        online.onDisconnected = { [weak self] senderID in
-            // The host left, so the session is over
-            if senderID == self?.onlineHostID {
-                self?.hasEnded = true
-            }
-        }
-        self.online = online
-        askOnlineHostToJoin()
-    }
-
-    // Until the host answers, the player doesn't know which phone is the host, so it asks everyone
-    private func askOnlineHostToJoin() {
-        guard !isHost, !hasStarted else { return }
-        let hostIDs = onlineHostID.map { [$0] }
-        online?.send(.join(makeMe(isHost: false)), to: hostIDs)
-    }
-
-    private func receiveFromOnlineHost(_ message: SessionMessage, from senderID: String) {
-        switch message {
-        case .players(let list):
-            // Only the host sends the list
-            onlineHostID = senderID
-            players = list
-            if !list.contains(where: { $0.id == myID }) {
-                askOnlineHostToJoin()
-            }
-        case .startGame(let narratorID):
-            self.narratorID = narratorID
-            hasStarted = true
-        case .game(let gameMessage):
-            onMessageFromHost?(gameMessage)
-        case .join:
-            break // Only the host lets players in
-        }
+    // Also finds phones that aren't on the same Wi-Fi network
+    nonisolated private static func makeBrowserParameters() -> NWParameters {
+        let parameters = NWParameters.tcp
+        parameters.includePeerToPeer = true
+        return parameters
     }
 
     // MARK: - Shared
@@ -355,11 +300,8 @@ final class SessionNetwork {
         lastSend?.cancel()
         lastSend = nil
         hostConnection = nil
+        listener = nil
         connections = [:]
-        online?.disconnect()
-        online = nil
-        onlinePlayers = [:]
-        onlineHostID = nil
         players = []
         code = ""
         isHost = false
@@ -376,8 +318,7 @@ final class SessionNetwork {
                              avatar: profile.avatar.imageName,
                              isHost: isHost)
     }
-    
-    
+
     // Messages travel as JSON over TCP. Keepalive notices phones that disappear.
     nonisolated private static func makeStack() -> Stack {
         Coder(SessionMessage.self, using: .json) {

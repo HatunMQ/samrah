@@ -1,4 +1,3 @@
-import GameKit
 import SwiftUI
 
 // Connects the welcome screens, home, settings, and how to play to the lobby
@@ -17,21 +16,6 @@ struct AppFlowView: View {
     @State private var step: Step = .splash
 
     var body: some View {
-        screen
-            .task { GameCenterService.shared.signIn() }
-            // A friend's invitation opens the lobby, once the player has a name
-            .onChange(of: GameCenterService.shared.invitedMatch) { openInvitation() }
-            .onChange(of: step) { openInvitation() }
-    }
-
-    private func openInvitation() {
-        guard GameCenterService.shared.invitedMatch != nil,
-              [.home, .settings, .howToPlay].contains(step) else { return }
-        step = .lobby
-    }
-
-    @ViewBuilder
-    private var screen: some View {
         switch step {
         case .splash:
             SplashView(onFinished: {

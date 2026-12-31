@@ -34,7 +34,7 @@ struct JoinSessionView: View {
 
                 // The "not found" page has its own buttons
                 if viewModel.phase != .notFound {
-                    BackButton(hint: "يرجعك لصفحة الجلسات", action: onBack)
+                    BackButton(hint: "يِرَجِّعك لِصَفْحة الجَلْسات", action: onBack)
                         .disabled(viewModel.phase == .searching)
                         .padding(.horizontal, 24)
                 }
@@ -67,9 +67,10 @@ struct JoinSessionView: View {
         VStack(spacing: 12) {
             ScrollView {
                 VStack(spacing: 50) {
-                    title("ادخل جلسة")
+                    title("ادخل بالكود", spoken: "اُدْخُل بِالكود")
 
-                    message("اكتب الكود اللي وصلك من صاحب الجلسة")
+                    message("اكتب الكود اللي وصلك من صاحب الجلسة",
+                            spoken: "اُكْتُب الكود اللِّي وَصَلك مِن صاحِب الجَلْسَة")
 
                     CodeInputView(code: $viewModel.code,
                                   length: viewModel.codeLength,
@@ -96,19 +97,21 @@ struct JoinSessionView: View {
             }
             .buttonStyle(.gold)
             .disabled(!viewModel.canJoin)
+            .accessibilityLabel(viewModel.phase == .searching ? "نِدَوِّر الجَلْسَة" : "اُدْخُل الجَلْسَة")
             .accessibilityHint(viewModel.canJoin
-                               ? "يدوّر الجلسة ويدخلك فيها"
-                               : "مقفل، اكتب الكود كامل أول")
+                               ? "يِدَوِّر الجَلْسَة ويِدَخِّلك فيها"
+                               : "مَقْفول، اُكْتُب الكود كامِل أوَّل")
         }
     }
 
     private var notFoundContent: some View {
         VStack(spacing: 12) {
-            title("ما لقينا الجلسة")
+            title("ما لقينا الجلسة", spoken: "ما لِقِينا الجَلْسَة")
                 .padding(.top, 12)
 
             ScrollView {
-                message("تأكّد من الكود أو اطلبه من صاحب الجلسة")
+                message("تأكّد من الكود أو اطلبه من صاحب الجلسة",
+                        spoken: "تَأَكَّد مِن الكود، أو اُطْلُبه مِن صاحِب الجَلْسَة")
                     .frame(maxWidth: .infinity)
             }
             .defaultScrollAnchor(.center, for: .alignment)
@@ -118,27 +121,32 @@ struct JoinSessionView: View {
                 viewModel.tryAgain()
             }
             .buttonStyle(.gold)
-            .accessibilityHint("ترجع تكتب الكود من جديد")
+            .accessibilityLabel("جَرِّب مَرَّة ثانية")
+            .accessibilityHint("يِرَجِّعك تِكْتِب الكود مِن جِديد")
 
             Button("الرئيسية", action: onHome)
                 .buttonStyle(.purple)
-                .accessibilityHint("يرجعك للصفحة الرئيسية")
+                .accessibilityLabel("الرَّئيسِيّة")
+                .accessibilityHint("يِرَجِّعك لِلصَّفْحة الرَّئيسِيّة")
         }
     }
 
-    private func title(_ text: String) -> some View {
+    // "spoken" has vowel marks, so VoiceOver says the words correctly
+    private func title(_ text: String, spoken: String) -> some View {
         Text(text)
             .font(.samrahTitle)
             .multilineTextAlignment(.center)
+            .accessibilityLabel(spoken)
             .accessibilityAddTraits(.isHeader)
             .voiceOverStartsHere()
     }
 
-    private func message(_ text: String) -> some View {
+    private func message(_ text: String, spoken: String) -> some View {
         Text(text)
             .font(.samrahBody)
             .foregroundStyle(Color.samrahSecondaryText)
             .gatheredText()
+            .accessibilityLabel(spoken)
     }
 }
 

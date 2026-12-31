@@ -10,7 +10,6 @@ struct LobbyView: View {
     @State private var showCopiedAlert = false
     @State private var showLeaveDialog = false
     @State private var showNarratorDialog = false
-    @State private var showSignInDialog = false
     @State private var isChoosingPlayer = false
     @Environment(\.dynamicTypeSize) private var typeSize
     
@@ -93,16 +92,6 @@ struct LobbyView: View {
         .fullScreenCover(isPresented: $showNarratorDialog) {
             narratorDialog
         }
-        .fullScreenCover(isPresented: $showSignInDialog) {
-            SamrahDialog(title: "سجّل دخولك في Game Center",
-                         message: "عشان ترسل دعوة برسالة، افتح الإعدادات ثم Game Center، وسجّل دخولك بحساب أبل حقك. وبعدها جرّب مرّة ثانية.") {
-                Button("رجوع للجلسة") {
-                    showSignInDialog = false
-                }
-                .buttonStyle(.gold)
-                .accessibilityHint("يرجعك لقائمة اللاعبين")
-            }
-        }
         .task {
             viewModel.openSession()
         }
@@ -175,16 +164,6 @@ struct LobbyView: View {
                 .labelStyle(.titleOnly)
                 .buttonStyle(.purple)
                 .accessibilityHint("ترسل الكود لربعك برسالة")
-        }
-
-        Button("ادعُ ربعك من أي مكان", action: inviteOnline)
-            .buttonStyle(.purple)
-            .accessibilityHint("تفتح شاشة Game Center وترسل لهم دعوة برسالة، ويدخلون حتى لو مو على نفس النت")
-    }
-
-    private func inviteOnline() {
-        if !viewModel.inviteOnline() {
-            showSignInDialog = true
         }
     }
     

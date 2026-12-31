@@ -1,5 +1,4 @@
 import Foundation
-import GameKit
 import Observation
 
 @MainActor
@@ -84,16 +83,6 @@ final class LobbyViewModel {
 
     func leave() {
         network.leave()
-    }
-
-    /// Opens Apple's invite screen. Friends who accept join from any network.
-    /// Returns false if the host has to sign in to Game Center first.
-    func inviteOnline() -> Bool {
-        let network = network
-        let result = GameCenterService.shared.invitePlayers(addingTo: network.onlineMatch) { match in
-            network.addOnlineMatch(match)
-        }
-        return result == .opened
     }
 
     // How many players the game still needs. Below zero when there are more than enough.
